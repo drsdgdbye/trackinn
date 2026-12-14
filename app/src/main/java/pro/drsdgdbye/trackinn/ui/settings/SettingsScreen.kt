@@ -1,78 +1,38 @@
 package pro.drsdgdbye.trackinn.ui.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.settings.model.AppSettings
-import pro.drsdgdbye.trackinn.domain.settings.model.ColorSettingKey
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
-
-private val colorPalette = listOf(
-    Color(0xFFF44336), Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF673AB7),
-    Color(0xFF3F51B5), Color(0xFF2196F3), Color(0xFF03A9F4), Color(0xFF00BCD4),
-    Color(0xFF009688), Color(0xFF4CAF50), Color(0xFF8BC34A), Color(0xFFCDDC39),
-    Color(0xFFFFEB3B), Color(0xFFFFC107), Color(0xFFFF9800), Color(0xFFFF5722),
-    Color(0xFF795548), Color(0xFF9E9E9E), Color(0xFF607D8B), Color(0xFF000000)
-)
+import pro.drsdgdbye.trackinn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +45,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
     val pendingDisableModule by settingsViewModel.pendingDisableModule.collectAsState()
     val showDisableConfirmDialog by settingsViewModel.showDisableConfirmDialog.collectAsState()
     val wipeFailed by settingsViewModel.wipeFailed.collectAsState()
+    val cancelLabel = stringResource(R.string.cancel)
 
     val strWipeFailed = stringResource(R.string.module_disable_error)
     LaunchedEffect(wipeFailed) {
@@ -93,8 +54,6 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
             settingsViewModel.consumeWipeFailed()
         }
     }
-
-    var showImportDialog by remember { mutableStateOf(false) }
 
     val strImportDone = stringResource(R.string.import_done)
     val strImportError = stringResource(R.string.import_error)
@@ -149,178 +108,91 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         }
     }
 
-    val moduleTodo = settings.moduleTodo
-    val moduleCalories = settings.moduleCalories
-    val moduleMeditation = settings.moduleMeditation
-    val moduleWeight = settings.moduleWeight
-    val theme = settings.theme
-    val language = settings.language
-    val caloriesDailyGoal = settings.caloriesDailyGoal
-    val weightTarget = settings.weightTarget
-    val weightWeighInDay = settings.weightWeighInDay
+    val days = listOf(
+        java.util.Calendar.MONDAY to R.string.day_monday,
+        java.util.Calendar.TUESDAY to R.string.day_tuesday,
+        java.util.Calendar.WEDNESDAY to R.string.day_wednesday,
+        java.util.Calendar.THURSDAY to R.string.day_thursday,
+        java.util.Calendar.FRIDAY to R.string.day_friday,
+        java.util.Calendar.SATURDAY to R.string.day_saturday,
+        java.util.Calendar.SUNDAY to R.string.day_sunday
+    )
 
-    val completedTaskColor = settings.completedTaskColor
-    val deadlineSafeColor = settings.deadlineSafeColor
-    val deadlineWarningColor = settings.deadlineWarningColor
-    val deadlineDangerColor = settings.deadlineDangerColor
-    val progressBarColor = settings.progressBarColor
-    val approachingGoalColor = settings.approachingGoalColor
-    val exceedingGoalColor = settings.exceedingGoalColor
-
-    var showColorPicker by remember { mutableStateOf(false) }
-    var colorPickerTarget by remember { mutableStateOf<ColorSettingKey?>(null) }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("settings.back")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
+    val version = remember(context) {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall) },
+            navigationIcon = {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("settings.back")) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                 }
-            )
-        }
-    ) { padding ->
+            }
+        )
+    }) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = PageInset, vertical = CardGap),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            SectionTitle(stringResource(R.string.settings_modules))
-            ModuleToggle(stringResource(R.string.module_todo), moduleTodo, "settings.module.todo") { enabled ->
-                if (enabled) settingsViewModel.enable("todo") else settingsViewModel.requestDisable("todo")
+            SettingsGroup(R.string.settings_general) {
+                ChoiceRow(Icons.Outlined.Contrast, R.string.theme_label, "settings.theme", settings.theme,
+                    listOf(ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light,
+                        ThemeMode.DARK to R.string.theme_dark)) { scope.launch { settingsViewModel.setTheme(it) } }
+                ChoiceRow(Icons.Outlined.Language, R.string.language_label, "settings.language", settings.language,
+                    listOf(null to R.string.language_system, "ru" to R.string.language_ru, "en" to R.string.language_en)) {
+                    scope.launch { settingsViewModel.setLanguage(it) }
+                }
             }
-            ModuleToggle(stringResource(R.string.module_calories), moduleCalories, "settings.module.calories") { enabled ->
-                if (enabled) settingsViewModel.enable("calories") else settingsViewModel.requestDisable("calories")
+            SettingsGroup(R.string.settings_modules) {
+                fun toggle(id: String, enabled: Boolean) {
+                    if (enabled) settingsViewModel.enable(id) else settingsViewModel.requestDisable(id)
+                }
+                ModuleRow(Icons.Outlined.CheckCircle, R.string.module_todo, "todo", settings.moduleTodo, ::toggle)
+                ModuleRow(Icons.Outlined.LocalFireDepartment, R.string.module_calories, "calories", settings.moduleCalories, ::toggle)
+                ModuleRow(Icons.Outlined.SelfImprovement, R.string.module_meditation, "meditation", settings.moduleMeditation, ::toggle)
+                ModuleRow(Icons.Outlined.MonitorWeight, R.string.module_weight, "weight", settings.moduleWeight, ::toggle)
             }
-            ModuleToggle(stringResource(R.string.module_meditation), moduleMeditation, "settings.module.meditation") { enabled ->
-                if (enabled) settingsViewModel.enable("meditation") else settingsViewModel.requestDisable("meditation")
+            SettingsGroup(R.string.settings_goals) {
+                GoalRow(Icons.Outlined.Restaurant, R.string.energy_goal, "settings.daily.goal",
+                    settings.caloriesDailyGoal.toString(), stringResource(R.string.calories_short, settings.caloriesDailyGoal),
+                    KeyboardType.Number, { it.toIntOrNull()?.let { n -> n > 0 } == true }) {
+                    scope.launch { settingsViewModel.setCaloriesDailyGoal(it.toInt()) }
+                }
+                val target = settings.weightTarget.toString().removeSuffix(".0")
+                GoalRow(Icons.Outlined.Flag, R.string.mass_goal, "settings.weight.target", target,
+                    if (settings.weightTarget == 0f) stringResource(R.string.goal_unset)
+                    else stringResource(R.string.weight_value_kg, target),
+                    KeyboardType.Decimal, { it.toFloatOrNull()?.let { n -> n.isFinite() && n >= 0 } == true }) {
+                    scope.launch { settingsViewModel.setWeightTarget(it.toFloat()) }
+                }
+                ChoiceRow(Icons.Outlined.CalendarToday, R.string.weight_weigh_in_day, "settings.weighday",
+                    settings.weightWeighInDay, days) { scope.launch { settingsViewModel.setWeightWeighInDay(it) } }
             }
-            ModuleToggle(stringResource(R.string.module_weight), moduleWeight, "settings.module.weight") { enabled ->
-                if (enabled) settingsViewModel.enable("weight") else settingsViewModel.requestDisable("weight")
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionTitle(stringResource(R.string.settings_general))
-
-            ThemeDropdown(theme) { scope.launch { settingsViewModel.setTheme(it) } }
-            LanguageDropdown(language) { lang ->
-                scope.launch { settingsViewModel.setLanguage(lang) }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionTitle(stringResource(R.string.settings_todo))
-            ColorSetting(stringResource(R.string.color_completed), completedTaskColor, "settings.color.done") {
-                colorPickerTarget = ColorSettingKey.COMPLETED_TASK_COLOR
-                showColorPicker = true
-            }
-            ColorSetting(stringResource(R.string.color_no_deadline), deadlineSafeColor, "settings.color.deadline.safe", defaultColor = MaterialTheme.colorScheme.onSurface) {
-                colorPickerTarget = ColorSettingKey.DEADLINE_SAFE_COLOR
-                showColorPicker = true
-            }
-            ColorSetting(stringResource(R.string.color_deadline_start), deadlineWarningColor, "settings.color.deadline.warning") {
-                colorPickerTarget = ColorSettingKey.DEADLINE_WARNING_COLOR
-                showColorPicker = true
-            }
-            ColorSetting(stringResource(R.string.color_deadline_critical), deadlineDangerColor, "settings.color.deadline.danger") {
-                colorPickerTarget = ColorSettingKey.DEADLINE_DANGER_COLOR
-                showColorPicker = true
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionTitle(stringResource(R.string.settings_calories))
-            NumberSetting(stringResource(R.string.daily_goal), caloriesDailyGoal, "settings.daily.goal") {
-                scope.launch { settingsViewModel.setCaloriesDailyGoal(it) }
-            }
-            ColorSetting(stringResource(R.string.color_progress), progressBarColor, "settings.color.progress") {
-                colorPickerTarget = ColorSettingKey.PROGRESS_BAR_COLOR
-                showColorPicker = true
-            }
-            ColorSetting(stringResource(R.string.color_approaching), approachingGoalColor, "settings.color.near") {
-                colorPickerTarget = ColorSettingKey.APPROACHING_GOAL_COLOR
-                showColorPicker = true
-            }
-            ColorSetting(stringResource(R.string.color_exceeding), exceedingGoalColor, "settings.color.exceed") {
-                colorPickerTarget = ColorSettingKey.EXCEEDING_GOAL_COLOR
-                showColorPicker = true
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionTitle(stringResource(R.string.settings_weight))
-            DecimalNumberSetting(stringResource(R.string.weight_target), weightTarget, "settings.weight.target") {
-                scope.launch { settingsViewModel.setWeightTarget(it) }
-            }
-            DayDropdown(
-                selectedDay = weightWeighInDay,
-                onDaySelected = { scope.launch { settingsViewModel.setWeightWeighInDay(it) } }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionTitle(stringResource(R.string.settings_data))
-            Text(
-                stringResource(R.string.export_json),
-                modifier = Modifier
-                    .testTag("settings.export.json")
-                    .clickable {
+            SettingsGroup(R.string.settings_data) {
+                ActionRow(Icons.Outlined.ContentCopy, R.string.export_json, "settings.export.json") {
                     scope.launch {
                         try {
                             val json = settingsViewModel.exportToJson()
-                            val fileName = "trackinn_export_${System.currentTimeMillis()}.json"
-                            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "application/json"
-                                putExtra(Intent.EXTRA_TITLE, fileName)
-                            }
-                            // For simplicity, copy to clipboard
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                            val clip = android.content.ClipData.newPlainText("trackinn_export", json)
-                            clipboard.setPrimaryClip(clip)
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("trackinn_export", json))
                             Toast.makeText(context, strExportCopied, Toast.LENGTH_SHORT).show()
                         } catch (e: Exception) {
                             Toast.makeText(context, String.format(strExportError, e.message), Toast.LENGTH_LONG).show()
                         }
                     }
                 }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.import_json),
-                modifier = Modifier
-                    .testTag("settings.import.json")
-                    .clickable {
+                ActionRow(Icons.Outlined.FileOpen, R.string.import_json, "settings.import.json") {
                     importLauncher.launch(arrayOf("application/json"))
                 }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.import_products),
-                modifier = Modifier
-                    .testTag("settings.import.products")
-                    .clickable {
+                ActionRow(Icons.Outlined.ShoppingBasket, R.string.import_products, "settings.import.products") {
                     importProductsLauncher.launch(arrayOf("application/json"))
                 }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionTitle(stringResource(R.string.settings_about))
-            Text(stringResource(R.string.settings_version))
-        }
-    }
-
-    if (showColorPicker && colorPickerTarget != null) {
-        ColorPickerDialog(
-            onDismiss = { showColorPicker = false },
-            onColorSelected = { color ->
-                colorPickerTarget?.let { key -> scope.launch { settingsViewModel.setColor(key, color) } }
-                showColorPicker = false
             }
-        )
+            Text(stringResource(R.string.settings_version, version), Modifier.align(Alignment.CenterHorizontally).padding(bottom = PageInset),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 
     if (showDisableConfirmDialog && pendingDisableModule != null) {
@@ -332,16 +204,19 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
             else -> null
         }
         if (messageRes != null) {
+            val title = stringResource(R.string.module_disable_title)
+            val message = stringResource(messageRes)
+            val confirm = stringResource(R.string.module_disable_confirm)
             AlertDialog(
                 onDismissRequest = settingsViewModel::cancelDisable,
-                title = { Text(stringResource(R.string.module_disable_title)) },
-                text = { Text(stringResource(messageRes)) },
+                title = { Text(title) },
+                text = { Text(message) },
                 confirmButton = {
                     TextButton(
                         onClick = settingsViewModel::confirmDisable,
                         modifier = Modifier.testTag("settings.module.disable.confirm")
                     ) {
-                        Text(stringResource(R.string.module_disable_confirm))
+                        Text(confirm)
                     }
                 },
                 dismissButton = {
@@ -349,7 +224,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                         onClick = settingsViewModel::cancelDisable,
                         modifier = Modifier.testTag("settings.module.disable.cancel")
                     ) {
-                        Text(stringResource(R.string.cancel))
+                        Text(cancelLabel)
                     }
                 }
             )
@@ -358,257 +233,87 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-}
-
-@Composable
-private fun ModuleToggle(label: String, enabled: Boolean, testTag: String, onToggle: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label)
-        Switch(
-            checked = enabled,
-            onCheckedChange = onToggle,
-            modifier = Modifier.testTag(testTag)
-        )
+private fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.fillMaxWidth().cardSurface(), content = content)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ThemeDropdown(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+private fun SettingRow(icon: ImageVector, label: Int, modifier: Modifier, trailing: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = PageInset, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        trailing()
+    }
+}
+
+@Composable
+private fun ModuleRow(icon: ImageVector, label: Int, id: String, enabled: Boolean, toggle: (String, Boolean) -> Unit) {
+    SettingRow(icon, label, Modifier.testTag("settings.module.$id").toggleable(enabled, role = Role.Switch,
+        onValueChange = { toggle(id, it) })) {
+        Switch(checked = enabled, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun ActionRow(icon: ImageVector, label: Int, tag: String, onClick: () -> Unit) {
+    SettingRow(icon, label, Modifier.testTag(tag).clickable(onClick = onClick)) {
+        Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun <T> ChoiceRow(icon: ImageVector, label: Int, tag: String, current: T,
+                          choices: List<Pair<T, Int>>, onSelect: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = when (current) {
-                ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-            },
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.theme_label)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .testTag("settingsViewModel.theme")
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.theme_system)) }, onClick = { onSelect(ThemeMode.SYSTEM); expanded = false })
-            DropdownMenuItem(text = { Text(stringResource(R.string.theme_light)) }, onClick = { onSelect(ThemeMode.LIGHT); expanded = false })
-            DropdownMenuItem(text = { Text(stringResource(R.string.theme_dark)) }, onClick = { onSelect(ThemeMode.DARK); expanded = false })
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LanguageDropdown(current: String?, onSelect: (String?) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = when (current) {
-                "ru" -> stringResource(R.string.language_ru)
-                "en" -> stringResource(R.string.language_en)
-                else -> stringResource(R.string.language_system)
-            },
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.language_label)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .testTag("settingsViewModel.language")
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.language_system)) }, onClick = { onSelect(null); expanded = false })
-            DropdownMenuItem(text = { Text(stringResource(R.string.language_ru)) }, onClick = { onSelect("ru"); expanded = false })
-            DropdownMenuItem(text = { Text(stringResource(R.string.language_en)) }, onClick = { onSelect("en"); expanded = false })
-        }
-    }
-}
-
-@Composable
-private fun ColorSetting(label: String, hexColor: String?, testTag: String, defaultColor: Color = Color.Gray, onClick: () -> Unit) {
-    val color = hexColor?.let {
-        try { Color(it.toColorInt()) } catch (e: Exception) { defaultColor }
-    } ?: defaultColor
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(testTag)
-            .padding(vertical = 4.dp)
-            .clickable(onClick = onClick),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label)
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(color)
-                .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
-        )
-    }
-}
-
-@Composable
-private fun NumberSetting(label: String, value: Int, testTag: String, onChange: (Int) -> Unit) {
-    var text by remember { mutableStateOf(value.toString()) }
-    LaunchedEffect(value) {
-        text = value.toString()
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, modifier = Modifier.weight(1f))
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                it.toIntOrNull()?.let(onChange)
-            },
-            modifier = Modifier
-                .width(100.dp)
-                .testTag(testTag)
-        )
-    }
-}
-
-@Composable
-private fun DecimalNumberSetting(label: String, value: Float, testTag: String, onChange: (Float) -> Unit) {
-    var text by remember { mutableStateOf(value.toString()) }
-    LaunchedEffect(value) {
-        text = value.toString()
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, modifier = Modifier.weight(1f))
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                it.replace(",", ".").toFloatOrNull()?.let(onChange)
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier
-                .width(100.dp)
-                .testTag(testTag)
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DayDropdown(selectedDay: Int, onDaySelected: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val days = listOf(
-        java.util.Calendar.MONDAY to R.string.day_monday,
-        java.util.Calendar.TUESDAY to R.string.day_tuesday,
-        java.util.Calendar.WEDNESDAY to R.string.day_wednesday,
-        java.util.Calendar.THURSDAY to R.string.day_thursday,
-        java.util.Calendar.FRIDAY to R.string.day_friday,
-        java.util.Calendar.SATURDAY to R.string.day_saturday,
-        java.util.Calendar.SUNDAY to R.string.day_sunday
-    )
-    val selectedLabel = days.firstOrNull { it.first == selectedDay }?.second ?: R.string.day_sunday
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = stringResource(selectedLabel),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.weight_weigh_in_day)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .testTag("settings.weighday")
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            days.forEach { (calendarDay, labelRes) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(labelRes)) },
-                    onClick = {
-                        onDaySelected(calendarDay)
-                        expanded = false
-                    }
-                )
+    // У всплывающего окна свой контекст, поэтому переводим подписи на экране.
+    val labels = choices.map { (value, id) -> value to stringResource(id) }
+    SettingRow(icon, label, Modifier.testTag(tag).clickable { expanded = true }) {
+        Box {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text((labels.find { it.first == current } ?: labels.first()).second,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-    }
-}
-
-@Composable
-fun ColorPickerDialog(onDismiss: () -> Unit, onColorSelected: (String) -> Unit) {
-    var selectedColor by remember { mutableStateOf(Color.Black) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pick_color)) },
-        text = {
-            Column {
-                Text(stringResource(R.string.pick_color_confirm) + ": ${String.format("#%06X", 0xFFFFFF and selectedColor.hashCode())}")
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    colorPalette.forEach { color ->
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .then(
-                                    if (color == selectedColor) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                                    else Modifier
-                                )
-                                .background(color)
-                                .clickable { selectedColor = color }
-                        )
-                    }
+            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                labels.forEach { (value, text) ->
+                    DropdownMenuItem(text = { Text(text) }, onClick = {
+                        expanded = false
+                        onSelect(value)
+                    }, trailingIcon = {
+                        if (current == value) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary)
+                    })
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val hex = String.format("#%06X", 0xFFFFFF and selectedColor.hashCode())
-                    onColorSelected(hex)
-                },
-                modifier = Modifier.testTag("settings.color.picker.confirm")
-            ) {
-                Text(stringResource(R.string.pick_color_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag("settings.color.picker.cancel")
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
         }
-    )
+    }
+}
+
+@Composable
+private fun GoalRow(icon: ImageVector, label: Int, tag: String, value: String, display: String,
+                    keyboard: KeyboardType, isValid: (String) -> Boolean, save: (String) -> Unit) {
+    var draft by rememberSaveable { mutableStateOf<String?>(null) }
+    SettingRow(icon, label, Modifier.testTag(tag).clickable { draft = value }) {
+        Text(display, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val input = draft ?: return
+    val normalized = input.trim().replace(',', '.')
+    val valid = isValid(normalized)
+    val title = stringResource(if (keyboard == KeyboardType.Number) R.string.daily_goal else R.string.weight_target)
+    val saveLabel = stringResource(R.string.save)
+    val cancelLabel = stringResource(R.string.cancel)
+    AlertDialog(onDismissRequest = { draft = null }, title = {
+        Text(title)
+    }, text = {
+        OutlinedTextField(input, { draft = it }, singleLine = true, isError = !valid,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard), modifier = Modifier.testTag("$tag.input"))
+    }, confirmButton = {
+        TextButton(enabled = valid, onClick = { save(normalized); draft = null }) { Text(saveLabel) }
+    }, dismissButton = {
+        TextButton(onClick = { draft = null }) { Text(cancelLabel) }
+    })
 }

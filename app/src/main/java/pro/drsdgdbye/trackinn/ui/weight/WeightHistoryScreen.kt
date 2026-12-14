@@ -1,5 +1,6 @@
 package pro.drsdgdbye.trackinn.ui.weight
 
+import pro.drsdgdbye.trackinn.ui.theme.*
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -22,7 +23,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -145,7 +145,7 @@ private fun WeightLineChart(
         }
     }
 
-    val seriesColor = Color(0xFFF44336)
+    val seriesColor = MaterialTheme.colorScheme.primary
     val point = rememberShapeComponent(
         fill = Fill(seriesColor),
         shape = CircleShape
@@ -172,7 +172,7 @@ private fun WeightLineChart(
             HorizontalLine(
                 y = { targetWeight },
                 line = rememberLineComponent(
-                    fill = Fill(Color(0xFF4CAF50)),
+                    fill = Fill(MaterialTheme.colorScheme.success),
                     thickness = 2.dp
                 ),
                 labelComponent = rememberTextComponent(

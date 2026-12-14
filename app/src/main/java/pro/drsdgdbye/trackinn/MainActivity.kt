@@ -62,6 +62,13 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
 
+            androidx.compose.runtime.SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
+            }
+
             // Локализованный контекст: язык меняется мгновенно и без пересоздания
             // активности (без бликов), просто пересобирая композицию.
             val context = LocalContext.current

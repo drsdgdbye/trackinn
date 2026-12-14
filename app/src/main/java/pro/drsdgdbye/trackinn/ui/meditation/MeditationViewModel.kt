@@ -9,6 +9,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.*
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.CalculateMeditationHistoryUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,12 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.di.appContainer
-import pro.drsdgdbye.trackinn.domain.meditation.model.DailyStat
 import pro.drsdgdbye.trackinn.domain.meditation.model.DashboardStats
-import pro.drsdgdbye.trackinn.domain.meditation.model.MeditationSession
 import pro.drsdgdbye.trackinn.domain.meditation.model.MeditationStats
 import pro.drsdgdbye.trackinn.domain.meditation.model.SavedTimer
-import pro.drsdgdbye.trackinn.domain.meditation.model.WeeklyStat
 import pro.drsdgdbye.trackinn.domain.meditation.usecase.CreateTimerUseCase
 import pro.drsdgdbye.trackinn.domain.meditation.usecase.DeleteTimerUseCase
 import pro.drsdgdbye.trackinn.domain.meditation.usecase.GetTimerUseCase
@@ -55,21 +55,24 @@ class MeditationViewModel(
     private val updateTimerUseCase: UpdateTimerUseCase,
     private val deleteTimerUseCase: DeleteTimerUseCase,
     observeSessions: ObserveSessionsUseCase,
+    calculateHistory: CalculateMeditationHistoryUseCase,
     private val recordSession: RecordSessionUseCase,
     private val reorderTimers: ReorderTimersUseCase
 ) : ViewModel() {
 
     val timers = MutableStateFlow<List<SavedTimer>>(emptyList())
-    val sessions = MutableStateFlow<List<MeditationSession>>(emptyList())
+    private val sessions = observeSessions()
     private val _uiState = MutableStateFlow(TimerUiState())
     val uiState: StateFlow<TimerUiState> = _uiState.asStateFlow()
 
-    val selectedPeriod = MutableStateFlow(StatsPeriod.MONTH)
-    val dateFilter = MutableStateFlow<Pair<Long?, Long?>>(null to null)
-    val dashboardStats = MutableStateFlow(DashboardStats())
-    val weeklyStats = MutableStateFlow<List<WeeklyStat>>(emptyList())
-    val dailyStats = MutableStateFlow<List<DailyStat>>(emptyList())
-    val filteredSessions = MutableStateFlow<List<MeditationSession>>(emptyList())
+    private val selectedPeriod = MutableStateFlow(StatsPeriod.MONTH)
+    private val filter = MutableStateFlow<Pair<Long?, Long?>>(null to null)
+    val dateFilter = filter.asStateFlow()
+    val dashboardStats = sessions.map { MeditationStats.computeDashboardStats(it, LocalDate.now(), ZoneId.systemDefault()) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardStats())
+    val history = combine(sessions, selectedPeriod, filter) { all, period, (start, end) ->
+        calculateHistory(all, period, start, end)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val _soundsReady = MutableStateFlow(false)
     val soundsReady: StateFlow<Boolean> = _soundsReady.asStateFlow()
@@ -84,30 +87,6 @@ class MeditationViewModel(
         viewModelScope.launch {
             observeTimers().collect { timers.value = it }
         }
-        viewModelScope.launch {
-            observeSessions().collect { sessions.value = it }
-        }
-        viewModelScope.launch {
-            combine(sessions, selectedPeriod, dateFilter) { allSessions, period, (filterStart, filterEnd) ->
-                val now = LocalDate.now()
-                val zone = ZoneId.systemDefault()
-                val filtered = if (filterStart != null && filterEnd != null) {
-                    MeditationStats.filterSessionsByEpochRange(allSessions, filterStart, filterEnd, zone)
-                } else {
-                    val (start, end) = MeditationStats.getPeriodRange(now, period)
-                    MeditationStats.filterSessionsByRange(allSessions, start, end, zone)
-                }
-                val stats = MeditationStats.computeDashboardStats(allSessions, now, zone)
-                val weekly = MeditationStats.computeWeeklyStats(allSessions, now, period, zone)
-                val daily = MeditationStats.computeDailyStats(allSessions, now, period, zone)
-                Triple(stats, weekly, daily) to filtered
-            }.collect { (statsPair, filtered) ->
-                dashboardStats.value = statsPair.first
-                weeklyStats.value = statsPair.second
-                dailyStats.value = statsPair.third
-                filteredSessions.value = filtered
-            }
-        }
         initSounds()
     }
 
@@ -116,7 +95,7 @@ class MeditationViewModel(
     }
 
     fun setDateFilter(start: Long?, end: Long?) {
-        dateFilter.value = start to end
+        filter.value = start to end
     }
 
     private fun initSounds() {
@@ -265,6 +244,7 @@ class MeditationViewModel(
                     container.updateTimer,
                     container.deleteTimer,
                     container.observeSessions,
+                    container.calculateMeditationHistory,
                     container.recordSession,
                     container.reorderTimers
                 )

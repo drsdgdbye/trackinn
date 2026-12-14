@@ -5,11 +5,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.di.appContainer
-import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
 import pro.drsdgdbye.trackinn.domain.todo.model.Task
 import pro.drsdgdbye.trackinn.domain.todo.usecase.ClearCompletedTasksUseCase
 import pro.drsdgdbye.trackinn.domain.todo.usecase.CreateTaskUseCase
@@ -27,16 +24,9 @@ class TodoViewModel(
     private val deleteTaskUseCase: DeleteTaskUseCase,
     private val clearCompletedTasks: ClearCompletedTasksUseCase,
     private val reorderTasks: ReorderTasksUseCase,
-    observeSettings: ObserveSettingsUseCase
 ) : ViewModel() {
-    private val settings = observeSettings()
 
     val tasks: MutableStateFlow<List<Task>> = MutableStateFlow(emptyList())
-
-    val completedTaskColor = settings.map { it.completedTaskColor }.distinctUntilChanged()
-    val deadlineSafeColor = settings.map { it.deadlineSafeColor }.distinctUntilChanged()
-    val deadlineWarningColor = settings.map { it.deadlineWarningColor }.distinctUntilChanged()
-    val deadlineDangerColor = settings.map { it.deadlineDangerColor }.distinctUntilChanged()
 
     init {
         viewModelScope.launch {
@@ -83,7 +73,6 @@ class TodoViewModel(
                     container.deleteTask,
                     container.clearCompletedTasks,
                     container.reorderTasks,
-                    container.observeSettings
                 )
             }
         }

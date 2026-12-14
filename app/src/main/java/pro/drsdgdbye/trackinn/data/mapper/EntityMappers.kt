@@ -56,9 +56,6 @@ internal fun SavedTimerEntity.toDomain() = SavedTimer(
     startSound = startSound,
     endSound = endSound,
     checkpointSound = checkpointSound,
-    timerProgressColor = timerProgressColor,
-    checkpointPassedColor = checkpointPassedColor,
-    checkpointPendingColor = checkpointPendingColor,
     position = position
 )
 
@@ -71,9 +68,6 @@ internal fun SavedTimer.toEntity() = SavedTimerEntity(
     startSound = startSound,
     endSound = endSound,
     checkpointSound = checkpointSound,
-    timerProgressColor = timerProgressColor,
-    checkpointPassedColor = checkpointPassedColor,
-    checkpointPendingColor = checkpointPendingColor,
     position = position
 )
 
@@ -118,7 +112,8 @@ internal fun MealItemEntity.toDomain() = MealItem(
     carbsPer100 = carbsPer100,
     protein = protein,
     fat = fat,
-    carbs = carbs
+    carbs = carbs,
+    milliliters = milliliters
 )
 
 internal fun MealItem.toEntity() = MealItemEntity(
@@ -134,7 +129,8 @@ internal fun MealItem.toEntity() = MealItemEntity(
     carbsPer100 = carbsPer100,
     protein = protein,
     fat = fat,
-    carbs = carbs
+    carbs = carbs,
+    milliliters = milliliters
 )
 
 internal fun MeditationSessionEntity.toDomain() = MeditationSession(

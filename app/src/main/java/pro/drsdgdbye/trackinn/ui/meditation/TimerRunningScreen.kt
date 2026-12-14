@@ -1,5 +1,7 @@
 package pro.drsdgdbye.trackinn.ui.meditation
 
+import pro.drsdgdbye.trackinn.ui.theme.success
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +38,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.toColorInt
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pro.drsdgdbye.trackinn.R
 
@@ -91,9 +92,7 @@ fun TimerRunningScreen(
                 TimerState.RUNNING, TimerState.PAUSED -> {
                     val checkpoints = uiState.timer?.checkpoints.orEmpty()
 
-                    val progressColor = uiState.timer?.timerProgressColor?.let {
-                        try { Color(it.toColorInt()) } catch (e: Exception) { Color(0xFF4CAF50) }
-                    } ?: Color(0xFF4CAF50)
+                    val progressColor = MaterialTheme.colorScheme.primary
 
                     // Текст таймера рисуется на фоне экрана, поэтому цвет должен
                     // контрастировать с фоном темы, а не с цветом кольца прогресса
@@ -107,12 +106,8 @@ fun TimerRunningScreen(
                         checkpoints = checkpoints,
                         totalSeconds = uiState.totalSeconds,
                         currentCheckpointIndex = uiState.currentCheckpointIndex,
-                        checkpointPassedColor = uiState.timer?.checkpointPassedColor?.let {
-                            try { Color(it.toColorInt()) } catch (e: Exception) { Color(0xFF4CAF50) }
-                        } ?: Color(0xFF4CAF50),
-                        checkpointPendingColor = uiState.timer?.checkpointPendingColor?.let {
-                            try { Color(it.toColorInt()) } catch (e: Exception) { Color(0xFF9E9E9E) }
-                        } ?: Color(0xFF9E9E9E),
+                        checkpointPassedColor = MaterialTheme.colorScheme.success,
+                        checkpointPendingColor = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(250.dp)
                     ) {
                         val minutes = uiState.remainingSeconds / 60
@@ -184,8 +179,8 @@ fun ProgressRing(
     checkpoints: List<Int> = emptyList(),
     totalSeconds: Int = 0,
     currentCheckpointIndex: Int = -1,
-    checkpointPassedColor: Color = Color(0xFF4CAF50),
-    checkpointPendingColor: Color = Color(0xFF9E9E9E),
+    checkpointPassedColor: Color,
+    checkpointPendingColor: Color,
     content: @Composable () -> Unit
 ) {
     Box(
@@ -200,7 +195,7 @@ fun ProgressRing(
             val radius = diameter / 2
 
             drawArc(
-                color = Color.Gray.copy(alpha = 0.3f),
+                color = checkpointPendingColor.copy(alpha = 0.3f),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,

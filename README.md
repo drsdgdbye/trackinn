@@ -13,11 +13,11 @@ TrackInn is built around four independent modules that can be enabled or disable
 
 ### Todo
 
-A simple task list with manual ordering. Tasks can be reordered via drag-and-drop. Each task optionally has a deadline (date + time), and the text color gradually shifts from black to yellow to red as the deadline approaches. Tasks can be added to Google Calendar with one tap. A top bar provides quick access to clear all completed tasks.
+A simple task list with manual ordering. Tasks can be reordered via drag-and-drop. Each task optionally has a deadline (date + time), and the text color gradually shifts from the theme’s text color to amber and red as the deadline approaches. Tasks can be added to Google Calendar with one tap. A top bar provides quick access to clear all completed tasks.
 
 ### Calorie tracker
 
-Track meals across four categories: breakfast, lunch, snack, dinner. The app maintains a local product database with per-100g nutritional values (calories, protein, fat, carbs) and supports composite dishes — recipes made of multiple ingredients with automatic calorie calculation. A built-in product editor lets you manage your food database. The daily progress bar at the bottom shows how close you are to your calorie goal, with configurable colors for normal, approaching, and exceeding states. Macro tracking (protein, fat, carbs) is displayed alongside calories. A statistics screen provides a dashboard with daily/weekly/monthly summaries, bar charts, and a GitHub-style heatmap calendar.
+Track meals across four categories: breakfast, lunch, snack, dinner. The app maintains a local product database with per-100g nutritional values (calories, protein, fat, carbs) and supports composite dishes — recipes made of multiple ingredients with automatic calorie calculation. A built-in product editor lets you manage your food database. The daily summary shows progress toward your calorie goal and how many calories you’re over it. The diary and statistics share a color-coded breakdown of protein, fat and carbs. A statistics screen provides a dashboard with daily/weekly/monthly summaries, bar charts, and a GitHub-style heatmap calendar.
 
 #### JSON product import
 
@@ -70,7 +70,7 @@ A configurable meditation timer with a circular progress ring and checkpoint mar
 
 ### Settings and customization
 
-The app provides a palette of 20 Material Design colors that can be assigned to various UI elements — task deadlines, calorie progress, meditation rings. Modules can be toggled on or off; when disabling a module, the app warns and offers to wipe its history. All data can be exported to and imported from JSON.
+The light and dark themes define status colors automatically. Modules can be toggled on or off; when disabling a module, the app warns and offers to wipe its history. All data can be exported to and imported from JSON.
 
 ## Installation
 

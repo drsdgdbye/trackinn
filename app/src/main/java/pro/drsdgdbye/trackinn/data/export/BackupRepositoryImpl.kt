@@ -12,7 +12,6 @@ import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishIngredientEntity
 import pro.drsdgdbye.trackinn.data.db.entity.MealItemEntity
 import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import pro.drsdgdbye.trackinn.domain.backup.repository.BackupRepository
-import pro.drsdgdbye.trackinn.domain.settings.model.ColorSettingKey
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 import pro.drsdgdbye.trackinn.domain.settings.repository.SettingsRepository
 
@@ -50,13 +49,6 @@ class BackupRepositoryImpl(
             "module_weight" to preferences.moduleWeight,
             "weight_target" to preferences.weightTarget,
             "weight_weigh_in_day" to preferences.weightWeighInDay,
-            "completed_task_color" to preferences.completedTaskColor,
-            "deadline_safe_color" to preferences.deadlineSafeColor,
-            "deadline_warning_color" to preferences.deadlineWarningColor,
-            "deadline_danger_color" to preferences.deadlineDangerColor,
-            "progress_bar_color" to preferences.progressBarColor,
-            "approaching_goal_color" to preferences.approachingGoalColor,
-            "exceeding_goal_color" to preferences.exceedingGoalColor
         )
 
         val exportData = ExportData(
@@ -130,28 +122,6 @@ class BackupRepositoryImpl(
             data.settings["weight_weigh_in_day"]?.let {
                 settingsRepository.setWeightWeighInDay((it as Number).toInt())
             }
-            data.settings["completed_task_color"]?.let {
-                settingsRepository.setColor(ColorSettingKey.COMPLETED_TASK_COLOR, it as String)
-            }
-            data.settings["deadline_safe_color"]?.let {
-                settingsRepository.setColor(ColorSettingKey.DEADLINE_SAFE_COLOR, it as String)
-            }
-            data.settings["deadline_warning_color"]?.let {
-                settingsRepository.setColor(ColorSettingKey.DEADLINE_WARNING_COLOR, it as String)
-            }
-            data.settings["deadline_danger_color"]?.let {
-                settingsRepository.setColor(ColorSettingKey.DEADLINE_DANGER_COLOR, it as String)
-            }
-            data.settings["progress_bar_color"]?.let {
-                settingsRepository.setColor(ColorSettingKey.PROGRESS_BAR_COLOR, it as String)
-            }
-            data.settings["approaching_goal_color"]?.let {
-                settingsRepository.setColor(ColorSettingKey.APPROACHING_GOAL_COLOR, it as String)
-            }
-            data.settings["exceeding_goal_color"]?.let {
-                settingsRepository.setColor(ColorSettingKey.EXCEEDING_GOAL_COLOR, it as String)
-            }
-
             Result.success(Unit)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -193,7 +163,6 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
             "language" -> require(value is String)
             "calories_daily_goal", "weight_target", "weight_weigh_in_day" -> require(value is Number)
             "module_todo", "module_calories", "module_meditation", "module_weight" -> require(value is Boolean)
-            else -> if (key.endsWith("_color")) require(value is String)
         }
     }
     return data

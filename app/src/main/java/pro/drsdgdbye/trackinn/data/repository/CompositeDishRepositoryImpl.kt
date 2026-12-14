@@ -12,13 +12,13 @@ import pro.drsdgdbye.trackinn.domain.calorie.repository.CompositeDishRepository
 class CompositeDishRepositoryImpl(private val db: TrackinnDatabase) : CompositeDishRepository {
     private val compositeDishDao = db.compositeDishDao()
 
-    override fun getAll(): Flow<List<CompositeDish>> =
-        compositeDishDao.getAll().map { rows -> rows.map { it.toDomain() } }
-
-    override fun search(query: String): Flow<List<CompositeDish>> =
-        compositeDishDao.search(query).map { rows -> rows.map { it.toDomain() } }
-
-    override suspend fun getById(id: Long): CompositeDish? = compositeDishDao.getById(id)?.toDomain()
+    override fun recipes(id: Long?): Flow<List<Recipe>> = compositeDishDao.recipes(id).map { rows ->
+        rows.groupBy { it.dish }.map { (dish, entries) ->
+            Recipe(dish.toDomain(), entries.mapNotNull { row ->
+                row.quantity?.let { Ingredient(row.product?.toDomain(), it) }
+            })
+        }
+    }
 
     override suspend fun getByName(name: String): CompositeDish? = compositeDishDao.getByName(name)?.toDomain()
 
@@ -38,6 +38,4 @@ class CompositeDishRepositoryImpl(private val db: TrackinnDatabase) : CompositeD
 
     override suspend fun delete(dish: CompositeDish) = compositeDishDao.delete(dish.toEntity())
 
-    override suspend fun getIngredientsList(dishId: Long): List<CompositeDishIngredient> =
-        compositeDishDao.getIngredientsList(dishId).map { it.toDomain() }
 }

@@ -84,8 +84,8 @@ internal object MeditationStats {
             if (date == expectedDate) {
                 streak++
                 expectedDate = expectedDate.minusDays(1)
-            } else if (date == expectedDate.minusDays(1)) {
-                // Allow gap if today hasn't been meditated yet
+            } else if (streak == 0 && date == today.minusDays(1)) {
+                // Сегодняшняя практика ещё может состояться.
                 expectedDate = date
                 streak++
                 expectedDate = expectedDate.minusDays(1)

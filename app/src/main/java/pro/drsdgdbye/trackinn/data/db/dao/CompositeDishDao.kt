@@ -5,15 +5,17 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room.Embedded
+import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import androidx.room.Update
 import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishEntity
 import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishIngredientEntity
 import kotlinx.coroutines.flow.Flow
 
-data class DishWithIngredients(
-    val dish: CompositeDishEntity,
-    val ingredients: List<CompositeDishIngredientEntity>
+data class RecipeRow(
+    @Embedded val dish: CompositeDishEntity,
+    @Embedded(prefix = "p_") val product: ProductEntity?,
+    val quantity: Int?
 )
 
 @Dao
@@ -21,8 +23,13 @@ interface CompositeDishDao {
     @Query("SELECT * FROM composite_dishes ORDER BY dishType, name ASC")
     fun getAll(): Flow<List<CompositeDishEntity>>
 
-    @Query("SELECT * FROM composite_dishes WHERE name LIKE :query || '%' COLLATE NOCASE ORDER BY name ASC")
-    fun search(query: String): Flow<List<CompositeDishEntity>>
+    @Query("""SELECT d.*, i.quantity, p.id AS p_id, p.name AS p_name, p.category AS p_category,
+        p.unit AS p_unit, p.caloriesPer100 AS p_caloriesPer100, p.proteinPer100 AS p_proteinPer100,
+        p.fatPer100 AS p_fatPer100, p.carbsPer100 AS p_carbsPer100, p.lastModified AS p_lastModified
+        FROM composite_dishes d LEFT JOIN composite_dish_ingredients i ON i.dishId = d.id
+        LEFT JOIN products p ON p.id = i.productId WHERE :id IS NULL OR d.id = :id
+        ORDER BY d.dishType, d.name, d.id, i.position""")
+    fun recipes(id: Long?): Flow<List<RecipeRow>>
 
     @Query("SELECT * FROM composite_dishes WHERE id = :id")
     suspend fun getById(id: Long): CompositeDishEntity?

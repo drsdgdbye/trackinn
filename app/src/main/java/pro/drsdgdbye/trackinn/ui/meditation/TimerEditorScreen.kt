@@ -1,5 +1,6 @@
 package pro.drsdgdbye.trackinn.ui.meditation
 
+import pro.drsdgdbye.trackinn.ui.theme.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -57,9 +57,6 @@ fun TimerEditorScreen(
     var startSound by remember { mutableStateOf("meditation_start") }
     var endSound by remember { mutableStateOf("meditation_end") }
     var checkpointSound by remember { mutableStateOf("meditation_checkpoint") }
-    var timerProgressColor by remember { mutableStateOf("#4CAF50") }
-    var checkpointPassedColor by remember { mutableStateOf("#4CAF50") }
-    var checkpointPendingColor by remember { mutableStateOf("#9E9E9E") }
     var isLoaded by remember { mutableStateOf(false) }
     val isNew = timerId == -1L
 
@@ -84,9 +81,6 @@ fun TimerEditorScreen(
                     startSound = timer.startSound ?: "meditation_start"
                     endSound = timer.endSound ?: "meditation_end"
                     checkpointSound = timer.checkpointSound ?: "meditation_checkpoint"
-                    timerProgressColor = timer.timerProgressColor
-                    checkpointPassedColor = timer.checkpointPassedColor
-                    checkpointPendingColor = timer.checkpointPendingColor
                     isLoaded = true
                 }
             }
@@ -167,7 +161,7 @@ fun TimerEditorScreen(
                         }
                         onBack()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("timer.editor.delete")
@@ -210,9 +204,6 @@ fun TimerEditorScreen(
                         startSound = startSound,
                         endSound = endSound,
                         checkpointSound = checkpointSound,
-                        timerProgressColor = timerProgressColor,
-                        checkpointPassedColor = checkpointPassedColor,
-                        checkpointPendingColor = checkpointPendingColor,
                         position = 0
                     )
                     if (isNew) {

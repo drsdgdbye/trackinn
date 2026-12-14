@@ -2,35 +2,34 @@ package pro.drsdgdbye.trackinn.domain.calorie.model
 
 data class Nutrients(val calories: Int, val protein: Int, val fat: Int, val carbs: Int)
 
-object NutrientCalculation {
+data class Ingredient(val product: Product?, val grams: Int)
 
-    data class IngredientNutrients(
-        val quantity: Int,
-        val caloriesPer100: Int,
-        val proteinPer100: Int,
-        val fatPer100: Int,
-        val carbsPer100: Int
-    )
+data class Recipe(val dish: CompositeDish, val ingredients: List<Ingredient>) {
+    val food = Food(dish.name, ingredients, dish.cookedWeightGrams, dishId = dish.id)
+}
 
-    fun totals(ingredients: List<IngredientNutrients>) = calculate(ingredients, 100)
+data class Food(
+    val name: String,
+    val ingredients: List<Ingredient>,
+    val cookedGrams: Int,
+    val dishId: Long? = null,
+    val productId: Long? = null
+) {
+    constructor(product: Product) : this(product.name, listOf(Ingredient(product, 100)), 100, productId = product.id)
 
-    fun per100(ingredients: List<IngredientNutrients>, cookedWeightGrams: Int) =
-        calculate(ingredients, cookedWeightGrams)
+    val milliliters = productId != null && ingredients.singleOrNull()?.product?.unit == "ML"
+    val ingredientGrams = if (ingredients.all { it.product?.unit == "GRAM" }) ingredients.sumOf { it.grams.toLong() } else null
+    private val complete = ingredients.isNotEmpty() && ingredients.all { it.product != null && it.grams > 0 }
 
-    private fun calculate(ingredients: List<IngredientNutrients>, divisor: Int): Nutrients {
-        if (divisor <= 0) return Nutrients(0, 0, 0, 0)
-        var (c, p, f, cb) = listOf(0L, 0L, 0L, 0L)
-        for (i in ingredients) {
-            c += i.quantity.toLong() * i.caloriesPer100
-            p += i.quantity.toLong() * i.proteinPer100
-            f += i.quantity.toLong() * i.fatPer100
-            cb += i.quantity.toLong() * i.carbsPer100
-        }
-        return Nutrients(
-            (c / divisor.toDouble()).toInt(),
-            (p / divisor.toDouble()).toInt(),
-            (f / divisor.toDouble()).toInt(),
-            (cb / divisor.toDouble()).toInt()
-        )
+    // Округляем только конечную порцию, а не каждый ингредиент по отдельности.
+    private fun calculate(grams: Int, weight: Int): Nutrients? {
+        if (!complete) return null
+        fun amount(field: (Product) -> Int) =
+            (ingredients.sumOf { it.grams.toLong() * field(requireNotNull(it.product)) }.toDouble() * grams / weight / 100).toInt()
+        return Nutrients(amount(Product::caloriesPer100), amount(Product::proteinPer100),
+            amount(Product::fatPer100), amount(Product::carbsPer100))
     }
+
+    val total = calculate(1, 1)
+    fun portion(grams: Int) = if (grams > 0 && cookedGrams > 0) calculate(grams, cookedGrams) else null
 }

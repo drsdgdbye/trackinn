@@ -37,8 +37,3 @@ class SetWeightWeighInDayUseCase(private val repository: SettingsRepository) {
     suspend operator fun invoke(day: Int) =
         repository.setWeightWeighInDay(day)
 }
-
-class SetColorUseCase(private val repository: SettingsRepository) {
-    suspend operator fun invoke(key: ColorSettingKey, color: String) =
-        repository.setColor(key, color)
-}

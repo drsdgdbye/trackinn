@@ -1,5 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="create_product">Create product</string>
+    <string name="save_product">Save product</string>
+    <string name="save_quantity">Save and choose quantity</string>
+    <string name="product_saved">Product saved</string>
+    <string name="product_actions">Product actions</string>
+    <string name="product_empty">No products found. Try another search or create a product.</string>
+    <string name="all_categories">All categories</string>
+    <string name="uncategorized">Uncategorized</string>
+    <string name="category_title">Category</string>
+    <string name="search_category">Find or enter a category</string>
+    <string name="create_category">Create “%s”</string>
+    <string name="recent_products">Recent</string>
+    <string name="alphabetical">Alphabetical</string>
+    <string name="energy_kcal">Calories (kcal)</string>
+    <string name="ml_short">ml</string>
+    <string name="volume_ml">Volume (ml)</string>
+    <string name="per_hundred_ml">Per 100 ml</string>
+    <string name="calories_per_100ml">%d kcal per 100 ml</string>
+    <string name="positive_ml">Enter a positive whole number of milliliters</string>
+    <string name="enter_product_name">Enter a product name</string>
+    <string name="enter_energy">Enter calories</string>
+    <string name="invalid_nutrient">Enter a whole number of zero or more</string>
+    <string name="lose_product">Leaving now will discard your product changes.</string>
+    <string name="product_duplicate">A product with this name already exists. Open it instead of the current draft?</string>
+    <string name="open_existing">Open product</string>
+    <string name="product_in_recipes">Dishes using this product: %d. Update their ingredients after deletion. Your meal history will be preserved.</string>
+    <string name="calorie_over">%d kcal over goal</string>
+    <string name="my_dishes">My dishes</string>
+    <string name="create_dish">Create dish</string>
+    <string name="recipe_hint">Create your first dish. Add ingredients and the cooked weight to calculate calories and macros.</string>
+    <string name="dish_saved">Dish saved</string>
+    <string name="save_recipe">Save dish</string>
+    <string name="save_recipe_changes">Save changes</string>
+    <string name="save_portion">Save and choose a portion</string>
+    <string name="recipe_actions">Dish actions</string>
+    <string name="enter_dish_name">Enter a dish name</string>
+    <string name="need_ingredient">Add at least one ingredient</string>
+    <string name="missing_product">Incomplete recipe. Check the ingredients in the dish editor.</string>
+    <string name="positive_grams">Enter a positive whole number of grams</string>
+    <string name="ingredient_count">Ingredients: %d</string>
+    <string name="add_ingredient">Add ingredient</string>
+    <string name="add_to_recipe">Add to dish</string>
+    <string name="add_another">Add and choose another</string>
+    <string name="weight_explanation">Weigh the cooked dish without the container. Cooking can change the total weight.</string>
+    <string name="use_sum">Use ingredient total · %d g</string>
+    <string name="nutrition">Nutrition</string>
+    <string name="per_hundred">Per 100 g</string>
+    <string name="whole_dish">Whole dish</string>
+    <string name="full_weight">Whole dish: %d g</string>
+    <string name="unsaved_recipe">Unsaved changes</string>
+    <string name="lose_recipe">Leaving now will discard your recipe changes.</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="exit_unsaved">Discard and exit</string>
+    <string name="search_hint">Enter part of a product name</string>
+    <string name="more_products">Show more</string>
+    <string name="food_not_found">No matches</string>
+    <string name="food_error">Something went wrong. Please try again.</string>
+    <string name="practice_empty">No sessions this period. Choose another period or start a meditation timer.</string>
+    <string name="practice_finished">Completed</string>
+    <string name="practice_streak">Current streak</string>
+    <string name="practice_log">Session log</string>
+    <string name="practice_period">Selected period</string>
+    <string name="practice_custom">Custom dates · log only</string>
+    <string name="practice_done">Completed</string>
+    <string name="practice_stopped">Stopped early</string>
+    <string name="practice_days">Minutes by day</string>
+    <string name="practice_months">Minutes by month</string>
+    <string name="practice_sessions">Sessions: %d</string>
+    <string name="practice_calendar">Practice calendar · min</string>
+    <string name="goal_calendar_hint" formatted="false">Days at 60–100% of your goal count toward your streak. Gray means no entries or below 60%.</string>
+    <string name="calorie_mean">Average per logged day</string>
+    <string name="energy_daily">Daily calories</string>
+    <string name="month_mean">Daily average by month</string>
+    <string name="goal_line">Goal line · %d kcal per day</string>
+    <string name="goal_calendar">Calendar · share of daily goal</string>
+    <string name="calorie_log">All-time log</string>
+    <string name="calorie_period_empty">No entries for this period. Add a meal or choose another period.</string>
+    <string name="settings_general">Appearance</string>
+    <string name="settings_goals">Goals</string>
+    <string name="energy_goal">Daily calories</string>
+    <string name="mass_goal">Target weight</string>
+    <string name="goal_unset">Not set</string>
+    <string name="settings_version">TrackInn · Version %s</string>
+    <string name="tasks_done">Tasks completed</string>
+    <string name="tasks_hint">Add your first task. If it has a deadline, set a date and time.</string>
+    <string name="timer_hint">Create your first timer. Choose a duration and sounds for your practice.</string>
+    <string name="practice_time">Practice time</string>
+    <string name="practice_count">Sessions: %1$d  ·  Day streak: %2$d</string>
+    <string name="latest_weight">Latest weigh-in</string>
+    <string name="weight_hint">Record your weight. After two weigh-ins you’ll see a chart in your statistics.</string>
+    <string name="move_item">Reorder</string>
     <string name="app_name">TrackInn</string>
 
     <!-- Common -->
@@ -25,12 +116,7 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_modules">Modules</string>
-    <string name="settings_general">General</string>
-    <string name="settings_todo">Tasks</string>
-    <string name="settings_calories">Calorie Tracker</string>
     <string name="settings_data">Data</string>
-    <string name="settings_about">About</string>
-    <string name="settings_version">Version: 1.0</string>
 
     <string name="module_todo">Tasks</string>
     <string name="module_calories">Calories</string>
@@ -55,14 +141,7 @@
     <string name="language_ru">Русский</string>
     <string name="language_en">English</string>
 
-    <string name="color_completed">Completed color</string>
-    <string name="color_no_deadline">No deadline color</string>
-    <string name="color_deadline_start">Deadline color (start)</string>
-    <string name="color_deadline_critical">Deadline color (critical)</string>
     <string name="daily_goal">Daily goal (kcal)</string>
-    <string name="color_progress">Progress color</string>
-    <string name="color_approaching">Approaching color</string>
-    <string name="color_exceeding">Exceeding color</string>
 
     <string name="export_json">Export to JSON</string>
     <string name="import_json">Import from JSON</string>
@@ -74,8 +153,6 @@
     <string name="import_read_error">File read error</string>
     <string name="import_products_done">Imported %d products</string>
 
-    <string name="pick_color">Pick a color</string>
-    <string name="pick_color_confirm">Select</string>
 
     <!-- Todo -->
     <string name="todo_add">Add task</string>
@@ -248,7 +325,6 @@
     <string name="weight_target_reached">Target reached</string>
     <string name="weight_chart_min_entries">Add at least 2 entries for the chart</string>
     <string name="weight_target_label">Target</string>
-    <string name="settings_weight">Weight Tracker</string>
     <string name="weight_target">Target weight (kg)</string>
     <string name="weight_weigh_in_day">Weigh-in day</string>
 

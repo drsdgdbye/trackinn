@@ -113,11 +113,12 @@ internal object CalorieStats {
         goal: Int
     ): DashboardStats {
         val daily = dailyCaloriesMap(items, zone)
-        val averageCalories = if (daily.isNotEmpty()) daily.values.sum() / daily.size else 0
         val streak = computeStreak(daily, now, goal)
         val (start, end) = getPeriodRange(now, period)
         val daysTotal = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
-        val daysLogged = daily.keys.count { !it.isBefore(start) && !it.isAfter(end) }
+        val logged = daily.filterKeys { it in start..end }.values
+        val daysLogged = logged.size
+        val averageCalories = if (logged.isEmpty()) 0 else logged.sum() / daysLogged
         var validDays = 0
         var current = start
         while (!current.isAfter(end)) {

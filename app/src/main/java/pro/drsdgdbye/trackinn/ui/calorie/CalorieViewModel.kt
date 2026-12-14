@@ -31,9 +31,6 @@ class CalorieViewModel(
     private val settings = observeSettings()
 
     val caloriesDailyGoal = settings.map { it.caloriesDailyGoal }.distinctUntilChanged()
-    val progressBarColor = settings.map { it.progressBarColor }.distinctUntilChanged()
-    val approachingGoalColor = settings.map { it.approachingGoalColor }.distinctUntilChanged()
-    val exceedingGoalColor = settings.map { it.exceedingGoalColor }.distinctUntilChanged()
 
     private val _today = MutableStateFlow(startOfDay(System.currentTimeMillis()))
     val today: StateFlow<Long> = _today

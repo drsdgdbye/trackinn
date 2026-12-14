@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import pro.drsdgdbye.trackinn.domain.meditation.model.MeditationSession
 import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.CalculateMeditationHistoryUseCase
 
 class MeditationStatsTest {
 
@@ -23,6 +24,23 @@ class MeditationStatsTest {
             completedAt = if (completed) startedAt + minutes * 60_000L else null,
             wasCompleted = completed
         )
+    }
+
+    @Test
+    fun historyKeepsPeriodTotalsSeparateFromCustomLog() {
+        val old = sessionOn(today.minusMonths(1), 50)
+        val sessions = listOf(sessionOn(today, 15), sessionOn(today, 5, false), sessionOn(today.minusDays(2)), old)
+        val calculate = CalculateMeditationHistoryUseCase()
+        val month = calculate(sessions, StatsPeriod.MONTH, null, old.startedAt, zone, today)
+        assertEquals(30, month.stats.totalMinutes)
+        assertEquals(66, month.stats.completionRate)
+        assertEquals(1, month.stats.currentStreak)
+        assertEquals(2, month.chart.last().sessions)
+        assertEquals(listOf(old), month.log)
+        val year = calculate(sessions, StatsPeriod.YEAR, null, null, zone, today)
+        assertEquals(80, year.stats.totalMinutes)
+        assertEquals(8, year.chart.size)
+        assertEquals(30, year.chart.last().minutes)
     }
 
     @Test

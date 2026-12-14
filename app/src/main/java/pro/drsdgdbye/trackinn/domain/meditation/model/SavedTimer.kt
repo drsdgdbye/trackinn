@@ -9,9 +9,6 @@ data class SavedTimer(
     val startSound: String? = null,
     val endSound: String? = null,
     val checkpointSound: String? = null,
-    val timerProgressColor: String = "#4CAF50",
-    val checkpointPassedColor: String = "#4CAF50",
-    val checkpointPendingColor: String = "#9E9E9E",
     val position: Int
 ) {
     val totalSeconds: Int get() = totalMinutes * 60

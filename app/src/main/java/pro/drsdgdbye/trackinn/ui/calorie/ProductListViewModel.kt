@@ -4,58 +4,34 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.model.Product
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteProductUseCase
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveRecentProductsUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveCategoriesUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 
-@OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class ProductListViewModel(
-    searchProducts: SearchProductsUseCase,
-    observeRecentProducts: ObserveRecentProductsUseCase,
-    private val deleteProductUseCase: DeleteProductUseCase
-) : ViewModel() {
-    private val _searchQuery = MutableStateFlow("")
+data class CatalogFilter(val query: String = "", val category: String? = null, val recent: Boolean = true)
+data class CatalogPage(val filter: CatalogFilter, val products: List<Product>, val more: Boolean)
 
-    val searchQuery: StateFlow<String> = _searchQuery
-
-    val products: StateFlow<List<Product>> = _searchQuery
-        .debounce(300)
-        .flatMapLatest { query ->
-            if (query.isBlank()) observeRecentProducts()
-            else searchProducts(query)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class ProductListViewModel(search: SearchProductsUseCase, observeCategories: ObserveCategoriesUseCase) : ViewModel() {
+    private val request = MutableStateFlow(CatalogFilter() to 40)
+    val input = request.asStateFlow()
+    val categories = observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val page = request.flatMapLatest { (filter, limit) ->
+        if (filter.query.isNotBlank()) delay(180)
+        search(filter.query, limit + 1, filter.category, filter.recent).map {
+            CatalogPage(filter, it.take(limit), it.size > limit)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    fun setSearchQuery(query: String) {
-        _searchQuery.value = query
-    }
-
-    fun deleteProduct(product: Product) {
-        viewModelScope.launch {
-            deleteProductUseCase(product)
-        }
-    }
+    fun filter(value: CatalogFilter) { request.value = value to 40 }
+    fun more() { request.update { it.first to it.second + 40 } }
 
     companion object {
         val Factory = viewModelFactory {
-            initializer {
-                val container = appContainer()
-                ProductListViewModel(
-                    container.searchProducts,
-                    container.observeRecentProducts,
-                    container.deleteProduct
-                )
-            }
+            initializer { ProductListViewModel(appContainer().searchProducts, appContainer().observeCategories) }
         }
     }
 }

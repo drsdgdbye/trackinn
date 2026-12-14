@@ -1,5 +1,6 @@
 package pro.drsdgdbye.trackinn.ui.todo
 
+import pro.drsdgdbye.trackinn.ui.theme.*
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
@@ -38,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -254,7 +254,7 @@ fun TaskDetailScreen(
                         }
                         onBack()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("task.detail.delete")

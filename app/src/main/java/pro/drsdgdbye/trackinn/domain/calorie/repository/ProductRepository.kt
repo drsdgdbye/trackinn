@@ -4,9 +4,10 @@ import kotlinx.coroutines.flow.Flow
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 
 interface ProductRepository {
-    fun search(query: String): Flow<List<Product>>
-    fun getAll(): Flow<List<Product>>
-    fun getAllSortedByModified(): Flow<List<Product>>
+    fun search(query: String, limit: Int, category: String?, recent: Boolean): Flow<List<Product>>
+    fun categories(): Flow<List<String>>
+    suspend fun dishCount(id: Long): Int
+    suspend fun matchingId(name: String, excluding: Long): Long?
     suspend fun getById(id: Long): Product?
     suspend fun create(product: Product): Long
     suspend fun update(product: Product)

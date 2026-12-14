@@ -1,168 +1,129 @@
 package pro.drsdgdbye.trackinn.ui.calorie
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.domain.calorie.model.Product
+import pro.drsdgdbye.trackinn.domain.calorie.model.Food
+import pro.drsdgdbye.trackinn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProductListScreen(
-    onBack: () -> Unit,
-    onProductClick: (productId: Long) -> Unit,
-    onAddClick: () -> Unit,
-    viewModel: ProductListViewModel = viewModel()
-) {
-    val products by viewModel.products.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    var productToDelete by remember { mutableStateOf<Product?>(null) }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.product_list)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("product.list.back")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddClick: (String) -> Unit,
+                      createdId: Long?, onConsumed: () -> Unit, viewModel: ProductListViewModel) {
+    val input by viewModel.input.collectAsState()
+    val filter = input.first
+    val page by viewModel.page.collectAsState()
+    val categories by viewModel.categories.collectAsState()
+    var categoryOpen by remember { mutableStateOf(false) }
+    var sortOpen by remember { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val current = page?.takeIf { it.filter == filter }
+    val empty = current?.products?.isEmpty() == true
+    val name = filter.query.trim()
+    LaunchedEffect(createdId, current) {
+        if (createdId != null) {
+            if (filter != CatalogFilter()) {
+                viewModel.filter(CatalogFilter())
+                return@LaunchedEffect
+            }
+            if (current == null || current.products.none { it.id == createdId }) return@LaunchedEffect
+            list.requestScrollToItem(0)
+            onConsumed()
+        }
+    }
+    fun update(next: CatalogFilter) {
+        list.requestScrollToItem(0)
+        viewModel.filter(next)
+    }
+    Scaffold(Modifier.imePadding(), topBar = {
+        TopAppBar(title = { Text(stringResource(R.string.product_list)) }, navigationIcon = {
+            IconButton(onBack, Modifier.testTag("product.list.back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+        })
+    }, bottomBar = {
+        EditorBottomBar(if (empty && name.isNotEmpty()) stringResource(R.string.create_product_format, name)
+            else stringResource(R.string.create_product), "product.list.add", add = true) { onAddClick(name) }
+    }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = PageInset), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+            OutlinedTextField(filter.query, { update(filter.copy(query = it)) }, Modifier.fillMaxWidth().testTag("product.list.search"),
+                singleLine = true, placeholder = { Text(stringResource(R.string.search_product_hint)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) }, trailingIcon = {
+                    if (filter.query.isNotEmpty()) IconButton({ update(filter.copy(query = "")) }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
+                })
+            Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+                FilterChip(filter.category != null, { categoryOpen = true }, modifier = Modifier.weight(1f).testTag("product.list.category"),
+                    label = { Text(filter.category?.ifEmpty { stringResource(R.string.uncategorized) } ?: stringResource(R.string.all_categories),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis) }, trailingIcon = { Icon(Icons.Outlined.ExpandMore, null) })
+                Box {
+                    FilterChip(false, { sortOpen = true }, modifier = Modifier.testTag("product.list.sort"),
+                        label = { Text(stringResource(if (filter.recent) R.string.recent_products else R.string.alphabetical)) },
+                        trailingIcon = { Icon(Icons.Outlined.ExpandMore, null) })
+                    DropdownMenu(sortOpen, { sortOpen = false }) {
+                        listOf(true, false).forEach { recent ->
+                            DropdownMenuItem(text = { Text(stringResource(if (recent) R.string.recent_products else R.string.alphabetical)) },
+                                onClick = { sortOpen = false; update(filter.copy(recent = recent)) })
+                        }
                     }
                 }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddClick,
-                modifier = Modifier.testTag("product.list.add")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.new_product))
             }
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            TextField(
-                value = searchQuery,
-                onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text(stringResource(R.string.search_product_hint)) },
-                leadingIcon = { Icon(Icons.Default.Close, contentDescription = null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("product.list.search")
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                singleLine = true
-            )
-
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(products, key = { it.id }) { product ->
-                    ProductItem(
-                        product = product,
-                        onClick = { onProductClick(product.id) },
-                        onDelete = { productToDelete = product }
-                    )
+            if (empty) EmptyHint(stringResource(R.string.product_empty))
+            if (current == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                items(current?.products.orEmpty(), key = { it.id }) { product ->
+                    FoodRow(Food(product), product.category.orEmpty(), "product.list.item.${product.id}.row") { onProductClick(product.id) }
+                }
+                if (current?.more == true) item {
+                    LaunchedEffect(current.products.size) { viewModel.more() }
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }
     }
-
-    productToDelete?.let { product ->
-        AlertDialog(
-            onDismissRequest = { productToDelete = null },
-            title = { Text(stringResource(R.string.delete_product)) },
-            text = { Text(stringResource(R.string.delete_product_confirm, product.name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.deleteProduct(product)
-                        productToDelete = null
-                    },
-                    modifier = Modifier.testTag("product.list.delete.confirm")
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { productToDelete = null },
-                    modifier = Modifier.testTag("product.list.delete.cancel")
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
+    if (categoryOpen) CategoryPicker(categories, filter.category, true, { categoryOpen = false }) {
+        categoryOpen = false
+        update(filter.copy(category = it))
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProductItem(
-    product: Product,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("product.list.item.${product.id}.row")
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(product.name, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(R.string.calories_per_100g, product.caloriesPer100),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(
-            onClick = onDelete,
-            modifier = Modifier.testTag("product.list.item.${product.id}.delete")
-        ) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = stringResource(R.string.delete),
-                tint = MaterialTheme.colorScheme.error
-            )
+internal fun CategoryPicker(categories: List<String>, current: String?, catalog: Boolean, dismiss: () -> Unit, select: (String?) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val name = query.trim()
+    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxHeight(.8f).imePadding().padding(horizontal = PageInset)) {
+            Text(stringResource(R.string.category_title), style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(vertical = CardGap).testTag("category.search"),
+                placeholder = { Text(stringResource(R.string.search_category)) }, singleLine = true,
+                leadingIcon = { Icon(Icons.Outlined.Search, null) })
+            LazyColumn {
+                if (!catalog && name.isNotEmpty() && categories.none { it.equals(name, true) }) item {
+                    TextButton({ select(name) }) { Text(stringResource(R.string.create_category, name)) }
+                }
+                val options = buildList<String?> {
+                    if (name.isEmpty()) {
+                        if (catalog) add(null)
+                        add("")
+                    }
+                    addAll(categories.filter { it.contains(name, true) })
+                }
+                items(options) { category ->
+                    ListItem(modifier = Modifier.clickable { select(category) }, headlineContent = {
+                        Text(category?.ifEmpty { stringResource(R.string.uncategorized) } ?: stringResource(R.string.all_categories))
+                    }, trailingContent = { if (category == current) Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.primary) })
+                }
+            }
         }
     }
 }

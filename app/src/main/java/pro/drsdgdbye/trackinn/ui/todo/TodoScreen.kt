@@ -1,7 +1,7 @@
 package pro.drsdgdbye.trackinn.ui.todo
 
-import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,18 +13,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
@@ -40,28 +40,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.pow
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.todo.model.Task
 import pro.drsdgdbye.trackinn.domain.todo.model.deadlineUrgency
+import pro.drsdgdbye.trackinn.ui.theme.*
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-
-private fun luminance(color: Color): Float {
-    fun channel(v: Float): Float {
-        val c = v.coerceIn(0f, 1f)
-        return if (c <= 0.03928f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
-    }
-    return 0.2126f * channel(color.red) + 0.7152f * channel(color.green) + 0.0722f * channel(color.blue)
-}
-
-private fun contrastRatio(a: Color, b: Color): Float {
-    val la = luminance(a)
-    val lb = luminance(b)
-    val lighter = maxOf(la, lb)
-    val darker = minOf(la, lb)
-    return (lighter + 0.05f) / (darker + 0.05f)
-}
 
 private fun deadlineColor(
     dueDate: Long?,
@@ -75,49 +59,20 @@ private fun deadlineColor(
     else lerp(warningColor, dangerColor, urgency * 2 - 1)
 }
 
-private fun lerp(a: Color, b: Color, t: Float): Color {
-    val t01 = t.coerceIn(0f, 1f)
-    return Color(
-        red = a.red + (b.red - a.red) * t01,
-        green = a.green + (b.green - a.green) * t01,
-        blue = a.blue + (b.blue - a.blue) * t01
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodoScreen(
+    onSettings: () -> Unit,
     onAddClick: () -> Unit = {},
     onTaskClick: (Long) -> Unit = {},
     viewModel: TodoViewModel = viewModel()
 ) {
     val tasks by viewModel.tasks.collectAsState()
-    val completedColorHex by viewModel.completedTaskColor.collectAsState(initial = "#9E9E9E")
-    val safeColorHex by viewModel.deadlineSafeColor.collectAsState(initial = null)
-    val warningColorHex by viewModel.deadlineWarningColor.collectAsState(initial = "#FFC107")
-    val dangerColorHex by viewModel.deadlineDangerColor.collectAsState(initial = "#F44336")
-
-    // Контрастные к фону цвета темы — используются по умолчанию
-    val defaultTextColor = MaterialTheme.colorScheme.onSurface
-    val surfaceColor = MaterialTheme.colorScheme.surface
-
-    val completedColor = remember(completedColorHex) {
-        try { Color(android.graphics.Color.parseColor(completedColorHex)) } catch (e: Exception) { Color.Gray }
-    }
-    val safeColor = remember(safeColorHex, defaultTextColor, surfaceColor) {
-        val chosen = safeColorHex?.let {
-            try { Color(android.graphics.Color.parseColor(it)) } catch (e: Exception) { defaultTextColor }
-        } ?: defaultTextColor
-        // Если выбранный цвет плохо читается на фоне текущей темы
-        // (например, чёрный на тёмной теме), используем контрастный цвет темы
-        if (contrastRatio(chosen, surfaceColor) < 3f) defaultTextColor else chosen
-    }
-    val warningColor = remember(warningColorHex) {
-        try { Color(android.graphics.Color.parseColor(warningColorHex)) } catch (e: Exception) { Color(0xFFFFC107) }
-    }
-    val dangerColor = remember(dangerColorHex) {
-        try { Color(android.graphics.Color.parseColor(dangerColorHex)) } catch (e: Exception) { Color(0xFFF44336) }
-    }
+    val colors = MaterialTheme.colorScheme
+    val completedColor = colors.onSurfaceVariant
+    val safeColor = colors.onSurface
+    val warningColor = colors.warning
+    val dangerColor = colors.primary
 
     val listState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
@@ -129,46 +84,46 @@ fun TodoScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.module_todo)) },
-                actions = {
-                    IconButton(
-                        onClick = { viewModel.deleteCompleted() },
-                        modifier = Modifier.testTag("todo.completed.clear")
-                    ) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.todo_clear_completed))
-                    }
+            SectionBar(stringResource(R.string.module_todo), onSettings) {
+                IconButton(
+                    onClick = { viewModel.deleteCompleted() },
+                    modifier = Modifier.testTag("todo.completed.clear")
+                ) {
+                    Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.todo_clear_completed))
                 }
-            )
+            }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAddClick,
-                modifier = Modifier.testTag("todo.add")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.todo_add))
-            }
+            AddAction(stringResource(R.string.todo_add), "todo.add", onAddClick)
         }
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            items(tasks, key = { it.id }) { task ->
-                ReorderableItem(reorderableState, key = task.id) { isDragging ->
-                    TaskItem(
-                        task = task,
-                        onToggle = { viewModel.toggleDone(task) },
-                        onClick = { onTaskClick(task.id) },
-                        completedColor = completedColor,
-                        safeColor = safeColor,
-                        warningColor = warningColor,
-                        dangerColor = dangerColor,
-                        isDragging = isDragging,
-                        dragHandleModifier = Modifier.draggableHandle()
-                    )
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = PageInset)) {
+            Box(Modifier.padding(top = CardGap, bottom = PageInset)) {
+                SummaryCard(
+                    stringResource(R.string.tasks_done), "${tasks.count { it.isDone }} / ${tasks.size}",
+                    Icons.Outlined.TaskAlt
+                )
+            }
+            if (tasks.isEmpty()) EmptyHint(stringResource(R.string.tasks_hint))
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(CardGap)
+            ) {
+                items(tasks, key = { it.id }) { task ->
+                    ReorderableItem(reorderableState, key = task.id) { isDragging ->
+                        TaskItem(
+                            task = task,
+                            onToggle = { viewModel.toggleDone(task) },
+                            onClick = { onTaskClick(task.id) },
+                            completedColor = completedColor,
+                            safeColor = safeColor,
+                            warningColor = warningColor,
+                            dangerColor = dangerColor,
+                            isDragging = isDragging,
+                            dragHandleModifier = Modifier.draggableHandle()
+                        )
+                    }
                 }
             }
         }
@@ -195,8 +150,9 @@ private fun TaskItem(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("todo.task.${task.id}.item")
+            .cardSurface()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 2.dp),
+            .padding(start = 4.dp, end = PageInset, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
@@ -229,7 +185,7 @@ private fun TaskItem(
         }
         Icon(
             Icons.Default.DragHandle,
-            contentDescription = stringResource(R.string.todo_add),
+            contentDescription = stringResource(R.string.move_item),
             modifier = dragHandleModifier
                 .testTag("todo.task.${task.id}.drag")
                 .padding(start = 8.dp)

@@ -8,10 +8,16 @@ import androidx.room.Update
 import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import kotlinx.coroutines.flow.Flow
 
+data class ProductName(val id: Long, val name: String)
+
 @Dao
 interface ProductDao {
-    @Query("SELECT * FROM products WHERE name LIKE :query || '%' COLLATE NOCASE ORDER BY name ASC")
-    fun search(query: String): Flow<List<ProductEntity>>
+    @Query("""SELECT id, name FROM products WHERE :category IS NULL OR trim(coalesce(category, '')) = :category
+        ORDER BY CASE WHEN :recent THEN lastModified END DESC, name COLLATE NOCASE, id""")
+    fun observeNames(category: String?, recent: Boolean): Flow<List<ProductName>>
+
+    @Query("SELECT * FROM products WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<Long>): List<ProductEntity>
 
     @Query("SELECT * FROM products ORDER BY name ASC")
     fun getAll(): Flow<List<ProductEntity>>
@@ -19,8 +25,15 @@ interface ProductDao {
     @Query("SELECT name FROM products")
     suspend fun getNames(): List<String>
 
-    @Query("SELECT * FROM products ORDER BY lastModified DESC")
-    fun getAllSortedByModified(): Flow<List<ProductEntity>>
+    @Query("""SELECT * FROM products WHERE :category IS NULL OR trim(coalesce(category, '')) = :category
+        ORDER BY CASE WHEN :recent THEN lastModified END DESC, name COLLATE NOCASE, id LIMIT :limit""")
+    fun catalog(category: String?, recent: Boolean, limit: Int): Flow<List<ProductEntity>>
+
+    @Query("SELECT DISTINCT trim(category) FROM products WHERE trim(category) != '' ORDER BY trim(category) COLLATE NOCASE")
+    fun categories(): Flow<List<String>>
+
+    @Query("SELECT COUNT(DISTINCT dishId) FROM composite_dish_ingredients WHERE productId = :id")
+    suspend fun dishCount(id: Long): Int
 
     @Query("SELECT * FROM products WHERE id = :id")
     suspend fun getById(id: Long): ProductEntity?

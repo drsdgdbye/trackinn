@@ -19,6 +19,36 @@ import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDailyMealsUseCase
 import pro.drsdgdbye.trackinn.domain.todo.model.deadlineUrgency
 
 class DomainTest {
+    @Test
+    fun productDraftDistinguishesBlankFromInvalidAmounts() {
+        val water = ProductDraft(name = "Вода", calories = "0", unit = "ML")
+        assertEquals(Nutrients(0, 0, 0, 0), water.nutrients())
+        assertEquals(ProductField.CALORIES, water.copy(calories = "").invalidField())
+        assertEquals(ProductField.FAT, water.copy(fat = "-1").invalidField())
+        assertEquals(ProductField.PROTEIN, water.copy(protein = "2,5").invalidField())
+    }
+
+    @Test
+    fun liquidPortionsDoNotSupplyCookedWeight() {
+        val milk = Product(name = "Молоко", unit = "ML", caloriesPer100 = 60, proteinPer100 = 3, fatPer100 = 3, carbsPer100 = 5)
+        assertTrue(Food(milk).milliliters)
+        assertEquals(150, Food(milk).portion(250)?.calories)
+        val dish = Food("Каша", listOf(Ingredient(milk, 250)), 180)
+        assertEquals(null, dish.ingredientGrams)
+        assertEquals(75, dish.portion(90)?.calories)
+    }
+
+    @Test
+    fun cookedWeightScalesPortionsWithoutRoundingIndividualIngredients() {
+        val rice = Product(name = "Рис", caloriesPer100 = 350, proteinPer100 = 7, fatPer100 = 1, carbsPer100 = 78)
+        val food = Food("Рис варёный", listOf(Ingredient(rice, 50), Ingredient(rice, 50)), 250)
+        assertEquals(Nutrients(350, 7, 1, 78), food.total)
+        assertEquals(Nutrients(140, 2, 0, 31), food.portion(100))
+        assertEquals(food.total, food.portion(250))
+        assertEquals(null, food.copy(cookedGrams = 0).portion(100))
+        assertEquals(null, food.copy(ingredients = listOf(Ingredient(null, 50))).total)
+    }
+
     private val item = MealItem(41, 12, productId = 23, name = "Рис", weight = 100, calories = 131, proteinPer100 = 7)
 
     @Test

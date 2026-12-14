@@ -4,70 +4,40 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.model.Product
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.CreateProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetProductUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 
-@OptIn(FlowPreview::class)
+data class ProductPage(val query: String = "", val limit: Int = 30, val products: List<Product> = emptyList(), val loading: Boolean = false)
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ProductSearchViewModel(
-    searchProducts: SearchProductsUseCase,
-    private val createProductUseCase: CreateProductUseCase
+    search: SearchProductsUseCase,
+    private val getProduct: GetProductUseCase
 ) : ViewModel() {
-    private val searchQuery = MutableStateFlow("")
-
-    val searchResults = searchQuery
-        .debounce(300)
-        .flatMapLatest { query ->
-            if (query.isBlank()) flowOf(emptyList())
-            else searchProducts(query)
+    private val request = MutableStateFlow(ProductPage())
+    val page = request.flatMapLatest { page ->
+        flow {
+            emit(page.copy(loading = page.query.isNotBlank()))
+            if (page.query.isNotBlank()) {
+                delay(200)
+                emitAll(search(page.query, page.limit + 1).map { page.copy(products = it) })
+            }
         }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProductPage())
+    val input = request.asStateFlow()
 
-    fun setSearchQuery(query: String) {
-        searchQuery.value = query
-    }
+    fun search(text: String) { request.value = ProductPage(text) }
+    fun more() { request.update { it.copy(limit = it.limit + 30) } }
 
-    fun createProduct(
-        name: String,
-        category: String?,
-        unit: String,
-        caloriesPer100: Int,
-        proteinPer100: Int,
-        fatPer100: Int,
-        carbsPer100: Int
-    ): Long {
-        var id = 0L
-        viewModelScope.launch {
-            id = createProductUseCase(
-                Product(
-                    name = name,
-                    category = category,
-                    unit = unit,
-                    caloriesPer100 = caloriesPer100,
-                    proteinPer100 = proteinPer100,
-                    fatPer100 = fatPer100,
-                    carbsPer100 = carbsPer100
-                )
-            )
-        }
-        return id
-    }
+    suspend fun savedProduct(id: Long) = getProduct(id)
 
     companion object {
         val Factory = viewModelFactory {
-            initializer {
-                val container = appContainer()
-                ProductSearchViewModel(
-                    container.searchProducts,
-                    container.createProduct
-                )
-            }
+            initializer { ProductSearchViewModel(appContainer().searchProducts, appContainer().getProduct) }
         }
     }
 }

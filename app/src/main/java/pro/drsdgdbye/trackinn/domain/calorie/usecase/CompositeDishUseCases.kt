@@ -1,38 +1,37 @@
 package pro.drsdgdbye.trackinn.domain.calorie.usecase
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.CompositeDishRepository
 
 class ObserveDishesUseCase(private val repository: CompositeDishRepository) {
-    operator fun invoke(): Flow<List<CompositeDish>> =
-        repository.getAll()
-}
-
-class SearchDishesUseCase(private val repository: CompositeDishRepository) {
-    operator fun invoke(query: String): Flow<List<CompositeDish>> =
-        repository.search(query)
+    operator fun invoke(): Flow<List<Recipe>> = repository.recipes()
 }
 
 class GetDishUseCase(private val repository: CompositeDishRepository) {
-    suspend operator fun invoke(id: Long): CompositeDish? =
-        repository.getById(id)
+    suspend operator fun invoke(id: Long): Recipe? = repository.recipes(id).first().singleOrNull()
 }
 
 sealed interface DishSaveResult {
     data class Saved(val id: Long) : DishSaveResult
-    data object DuplicateName : DishSaveResult
-    data object Invalid : DishSaveResult
+    enum class Error : DishSaveResult { NAME, INGREDIENTS, QUANTITY, PRODUCT, WEIGHT, DUPLICATE, STORAGE }
 }
 
 class SaveDishUseCase(private val repository: CompositeDishRepository) {
-    suspend operator fun invoke(dish: CompositeDish, ingredients: List<CompositeDishIngredient>): DishSaveResult {
+    suspend operator fun invoke(recipe: Recipe): DishSaveResult {
+        val dish = recipe.dish.copy(name = recipe.dish.name.trim())
+        if (dish.name.isEmpty()) return DishSaveResult.Error.NAME
+        if (recipe.ingredients.isEmpty()) return DishSaveResult.Error.INGREDIENTS
+        if (recipe.ingredients.any { it.product == null }) return DishSaveResult.Error.PRODUCT
+        if (recipe.ingredients.any { it.grams <= 0 }) return DishSaveResult.Error.QUANTITY
+        if (dish.cookedWeightGrams <= 0) return DishSaveResult.Error.WEIGHT
         val creating = dish.id == 0L
-        if (dish.name.isBlank() || dish.cookedWeightGrams <= 0 || (creating && ingredients.isEmpty())) {
-            return DishSaveResult.Invalid
+        val ingredients = recipe.ingredients.mapIndexed { index, row ->
+            CompositeDishIngredient(dishId = dish.id, productId = row.product?.id, quantity = row.grams, position = index)
         }
         val existing = repository.getByName(dish.name)
-        if (existing != null && existing.id != dish.id) return DishSaveResult.DuplicateName
+        if (existing != null && existing.id != dish.id) return DishSaveResult.Error.DUPLICATE
         if (creating) return DishSaveResult.Saved(repository.create(dish, ingredients))
         repository.update(dish, ingredients)
         return DishSaveResult.Saved(dish.id)
@@ -42,9 +41,4 @@ class SaveDishUseCase(private val repository: CompositeDishRepository) {
 class DeleteDishUseCase(private val repository: CompositeDishRepository) {
     suspend operator fun invoke(dish: CompositeDish) =
         repository.delete(dish)
-}
-
-class GetDishIngredientsUseCase(private val repository: CompositeDishRepository) {
-    suspend operator fun invoke(dishId: Long): List<CompositeDishIngredient> =
-        repository.getIngredientsList(dishId)
 }

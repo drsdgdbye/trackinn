@@ -1,5 +1,6 @@
 package pro.drsdgdbye.trackinn.ui.weight
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,16 +43,17 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.TextStyle
 import java.util.Date
 import java.util.Locale
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.weight.model.WeightEntry
 import pro.drsdgdbye.trackinn.domain.weight.model.WeightStats
+import pro.drsdgdbye.trackinn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeightScreen(
+    onSettings: () -> Unit,
     onHistoryClick: () -> Unit = {},
     viewModel: WeightViewModel
 ) {
@@ -69,17 +71,14 @@ fun WeightScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.weight)) },
-                actions = {
-                    IconButton(
-                        onClick = onHistoryClick,
-                        modifier = Modifier.testTag("weight.history")
-                    ) {
-                        Icon(Icons.Default.BarChart, contentDescription = stringResource(R.string.weight_history))
-                    }
+            SectionBar(stringResource(R.string.weight), onSettings) {
+                IconButton(
+                    onClick = onHistoryClick,
+                    modifier = Modifier.testTag("weight.history")
+                ) {
+                    Icon(Icons.Default.BarChart, contentDescription = stringResource(R.string.weight_history))
                 }
-            )
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -89,15 +88,13 @@ fun WeightScreen(
                 .padding(horizontal = 16.dp)
         ) {
             item {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = if (isWeighInToday) {
-                        stringResource(R.string.weight_remind_today)
-                    } else {
-                        stringResource(R.string.weight_remind_next, dayName(nextWeighIn.dayOfWeek))
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                Spacer(Modifier.height(CardGap))
+                SummaryCard(
+                    stringResource(R.string.latest_weight),
+                    entries.firstOrNull()?.let { stringResource(R.string.weight_value_kg, String.format(Locale.getDefault(), "%.1f", it.weightKg)) } ?: "—",
+                    Icons.Outlined.MonitorWeight,
+                    if (isWeighInToday) stringResource(R.string.weight_remind_today)
+                    else stringResource(R.string.weight_remind_next, dayName(nextWeighIn.dayOfWeek))
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -125,7 +122,8 @@ fun WeightScreen(
                             }
                         },
                         enabled = isValid,
-                        modifier = Modifier.testTag("weight.add")
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.height(56.dp).testTag("weight.add")
                     ) {
                         Text(stringResource(R.string.weight_add))
                     }
@@ -144,12 +142,7 @@ fun WeightScreen(
                 }
             } else {
                 item {
-                    Text(
-                        text = stringResource(R.string.weight_no_entries),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
+                    EmptyHint(stringResource(R.string.weight_hint))
                 }
             }
 
@@ -184,7 +177,7 @@ private fun WeightEntryItem(
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -205,7 +198,7 @@ private fun WeightEntryItem(
                     fontWeight = FontWeight.Medium
                 )
                 if (delta != null) {
-                    val deltaColor = if (delta < 0) Color(0xFF4CAF50) else Color(0xFFF44336)
+                    val deltaColor = if (delta < 0) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.primary
                     Text(
                         text = formatDelta(delta),
                         style = MaterialTheme.typography.bodyMedium,

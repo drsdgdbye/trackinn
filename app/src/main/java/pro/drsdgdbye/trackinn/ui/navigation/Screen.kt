@@ -2,10 +2,10 @@ package pro.drsdgdbye.trackinn.ui.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import pro.drsdgdbye.trackinn.R
@@ -49,8 +49,8 @@ data class BottomNavItem(
 
 @Composable
 fun bottomNavItems(): List<BottomNavItem> = listOf(
-    BottomNavItem(Screen.Todo, R.string.nav_todo, Icons.Default.CheckCircle),
-    BottomNavItem(Screen.Calorie, R.string.nav_calories, Icons.Default.LocalFireDepartment),
-    BottomNavItem(Screen.Meditation, R.string.nav_meditation, Icons.Default.SelfImprovement),
-    BottomNavItem(Screen.Weight, R.string.nav_weight, Icons.Default.MonitorWeight)
+    BottomNavItem(Screen.Todo, R.string.nav_todo, Icons.Outlined.CheckCircle),
+    BottomNavItem(Screen.Calorie, R.string.nav_calories, Icons.Outlined.LocalFireDepartment),
+    BottomNavItem(Screen.Meditation, R.string.nav_meditation, Icons.Outlined.SelfImprovement),
+    BottomNavItem(Screen.Weight, R.string.nav_weight, Icons.Outlined.MonitorWeight)
 )

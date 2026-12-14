@@ -1,22 +1,24 @@
 package pro.drsdgdbye.trackinn
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -25,7 +27,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.settings.model.AppSettings
 import pro.drsdgdbye.trackinn.ui.calorie.AddMealScreen
 import pro.drsdgdbye.trackinn.ui.calorie.AddMealViewModel
@@ -87,27 +88,10 @@ fun TrackinnRoot(settings: AppSettings) {
     }
 
     val mainRoutes = listOf(Screen.Todo.route, Screen.Calorie.route, Screen.Meditation.route, Screen.Weight.route)
-    val showTopBar = currentRoute in mainRoutes
-
     Scaffold(
-        topBar = {
-            if (showTopBar) {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.app_title)) },
-                    actions = {
-                        IconButton(
-                            onClick = { navController.navigate(Screen.Settings.route) },
-                            modifier = Modifier.testTag("nav.settings")
-                        ) {
-                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
-                        }
-                    }
-                )
-            }
-        },
         bottomBar = {
-            if (enabledItems.isNotEmpty()) {
-                NavigationBar {
+            if (enabledItems.isNotEmpty() && currentRoute != Screen.DishEditor.route && currentRoute != Screen.ProductEditor.route) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     enabledItems.forEach { item ->
                         val tabTag = when (item.screen) {
                             Screen.Todo -> "nav.tab.todo"
@@ -120,6 +104,10 @@ fun TrackinnRoot(settings: AppSettings) {
                             modifier = tabTag?.let { Modifier.testTag(it) } ?: Modifier,
                             icon = { Icon(item.icon, contentDescription = null) },
                             label = { Text(stringResource(item.label)) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary
+                            ),
                             selected = currentRoute == item.screen.route,
                             onClick = {
                                 if (currentRoute !in mainRoutes) {
@@ -142,11 +130,12 @@ fun TrackinnRoot(settings: AppSettings) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
         ) {
             composable(Screen.Todo.route) {
                 val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModel.Factory)
                 TodoScreen(
+                    onSettings = { navController.navigate(Screen.Settings.route) },
                     onAddClick = { navController.navigate(Screen.TaskDetail.createRoute()) },
                     onTaskClick = { taskId -> navController.navigate(Screen.TaskDetail.createRoute(taskId)) },
                     viewModel = todoViewModel
@@ -167,6 +156,7 @@ fun TrackinnRoot(settings: AppSettings) {
             composable(Screen.Calorie.route) {
                 val calorieViewModel: CalorieViewModel = viewModel(factory = CalorieViewModel.Factory)
                 CalorieScreen(
+                    onSettings = { navController.navigate(Screen.Settings.route) },
                     onAddMealClick = { mealType, date ->
                         navController.navigate(Screen.AddMeal.createRoute(mealType, date))
                     },
@@ -199,7 +189,17 @@ fun TrackinnRoot(settings: AppSettings) {
                 val mealType = backStackEntry.arguments?.getString("mealType") ?: "BREAKFAST"
                 val date = backStackEntry.arguments?.getLong("date") ?: System.currentTimeMillis()
                 val addMealViewModel: AddMealViewModel = viewModel(factory = AddMealViewModel.Factory)
+                val savedDishId by backStackEntry.savedStateHandle.getStateFlow<Long?>("savedDishId", null).collectAsState()
                 AddMealScreen(
+                    onCreateProduct = { name ->
+                        backStackEntry.savedStateHandle["productName"] = name
+                        navController.navigate(Screen.ProductEditor.createRoute())
+                    },
+                    productId = backStackEntry.savedStateHandle.getStateFlow<Long?>("newProduct", null).collectAsState().value,
+                    productConsumed = { backStackEntry.savedStateHandle.set<Long?>("newProduct", null) },
+                    onCreateDish = { navController.navigate(Screen.DishEditor.createRoute()) },
+                    savedDishId = savedDishId,
+                    onConsumed = { backStackEntry.savedStateHandle.set<Long?>("savedDishId", null) },
                     mealType = mealType,
                     date = date,
                     onBack = { navController.popBackStack() },
@@ -222,19 +222,36 @@ fun TrackinnRoot(settings: AppSettings) {
             ) { backStackEntry ->
                 val dishId = backStackEntry.arguments?.getLong("dishId") ?: -1L
                 val dishEditorViewModel: DishEditorViewModel = viewModel(factory = DishEditorViewModel.Factory)
+                val caller = remember(backStackEntry) { navController.previousBackStackEntry }
+                val fromMeal = caller?.destination?.route == Screen.AddMeal.route
                 DishEditorScreen(
+                    onCreateProduct = { name ->
+                        backStackEntry.savedStateHandle["productName"] = name
+                        navController.navigate(Screen.ProductEditor.createRoute())
+                    },
+                    productId = backStackEntry.savedStateHandle.getStateFlow<Long?>("newProduct", null).collectAsState().value,
+                    productConsumed = { backStackEntry.savedStateHandle.set<Long?>("newProduct", null) },
+                    fromMeal = fromMeal,
                     dishId = dishId,
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() },
+                    onSaved = { id ->
+                        if (fromMeal) caller?.savedStateHandle?.set("savedDishId", id)
+                        navController.popBackStack()
+                    },
                     viewModel = dishEditorViewModel
                 )
             }
-            composable(Screen.ProductList.route) {
+            composable(Screen.ProductList.route) { entry ->
                 val productListViewModel: ProductListViewModel = viewModel(factory = ProductListViewModel.Factory)
                 ProductListScreen(
                     onBack = { navController.popBackStack() },
                     onProductClick = { productId -> navController.navigate(Screen.ProductEditor.createRoute(productId)) },
-                    onAddClick = { navController.navigate(Screen.ProductEditor.createRoute()) },
+                    onAddClick = { name ->
+                        entry.savedStateHandle["productName"] = name
+                        navController.navigate(Screen.ProductEditor.createRoute())
+                    },
+                    createdId = entry.savedStateHandle.getStateFlow<Long?>("newProduct", null).collectAsState().value,
+                    onConsumed = { entry.savedStateHandle.set<Long?>("newProduct", null) },
                     viewModel = productListViewModel
                 )
             }
@@ -244,11 +261,20 @@ fun TrackinnRoot(settings: AppSettings) {
             ) { backStackEntry ->
                 val productId = backStackEntry.arguments?.getLong("productId") ?: -1L
                 val productEditorViewModel: ProductEditorViewModel = viewModel(factory = ProductEditorViewModel.Factory)
+                val caller = remember(backStackEntry) { navController.previousBackStackEntry }
                 ProductEditorScreen(
+                    initialName = caller?.savedStateHandle?.get<String>("productName").orEmpty(),
+                    action = when (caller?.destination?.route) {
+                        Screen.AddMeal.route -> R.string.save_portion
+                        Screen.DishEditor.route -> R.string.save_quantity
+                        else -> null
+                    },
                     productId = productId,
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() },
-                    onDelete = { navController.popBackStack() },
+                    onSaved = { id ->
+                        if (productId <= 0) caller?.savedStateHandle?.set("newProduct", id)
+                        navController.popBackStack()
+                    },
                     viewModel = productEditorViewModel
                 )
             }
@@ -256,6 +282,7 @@ fun TrackinnRoot(settings: AppSettings) {
                 val meditationBackStackEntry = remember(backStackEntry) { navController.getBackStackEntry(Screen.Meditation.route) }
                 val meditationViewModel: MeditationViewModel = viewModel(meditationBackStackEntry, factory = MeditationViewModel.Factory)
                 MeditationScreen(
+                    onSettings = { navController.navigate(Screen.Settings.route) },
                     onAddClick = { navController.navigate(Screen.TimerEditor.createRoute()) },
                     onTimerClick = { timerId -> navController.navigate(Screen.TimerEditor.createRoute(timerId)) },
                     onStartTimer = { timerId -> navController.navigate(Screen.TimerRunning.createRoute(timerId)) },
@@ -300,6 +327,7 @@ fun TrackinnRoot(settings: AppSettings) {
             composable(Screen.Weight.route) {
                 val weightViewModel: WeightViewModel = viewModel(factory = WeightViewModel.Factory)
                 WeightScreen(
+                    onSettings = { navController.navigate(Screen.Settings.route) },
                     onHistoryClick = { navController.navigate(Screen.WeightHistory.route) },
                     viewModel = weightViewModel
                 )

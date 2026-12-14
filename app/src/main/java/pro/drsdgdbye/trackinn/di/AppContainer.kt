@@ -53,21 +53,19 @@ class AppContainer(context: Context) {
     val updateTimer by lazy { UpdateTimerUseCase(savedTimerRepository) }
     val deleteTimer by lazy { DeleteTimerUseCase(savedTimerRepository) }
     val observeSessions by lazy { ObserveSessionsUseCase(savedTimerRepository) }
+    val calculateMeditationHistory = CalculateMeditationHistoryUseCase()
     val recordSession by lazy { RecordSessionUseCase(savedTimerRepository) }
     val reorderTimers by lazy { ReorderTimersUseCase(savedTimerRepository) }
     val searchProducts by lazy { SearchProductsUseCase(productRepository) }
-    val observeProducts by lazy { ObserveProductsUseCase(productRepository) }
-    val observeRecentProducts by lazy { ObserveRecentProductsUseCase(productRepository) }
+    val observeCategories by lazy { ObserveCategoriesUseCase(productRepository) }
+    val countProductDishes by lazy { CountProductDishesUseCase(productRepository) }
     val getProduct by lazy { GetProductUseCase(productRepository) }
-    val createProduct by lazy { CreateProductUseCase(productRepository) }
-    val updateProduct by lazy { UpdateProductUseCase(productRepository) }
+    val saveProduct by lazy { SaveProductUseCase(productRepository) }
     val deleteProduct by lazy { DeleteProductUseCase(productRepository) }
     val observeDishes by lazy { ObserveDishesUseCase(compositeDishRepository) }
-    val searchDishes by lazy { SearchDishesUseCase(compositeDishRepository) }
     val getDish by lazy { GetDishUseCase(compositeDishRepository) }
     val saveDish by lazy { SaveDishUseCase(compositeDishRepository) }
     val deleteDish by lazy { DeleteDishUseCase(compositeDishRepository) }
-    val getDishIngredients by lazy { GetDishIngredientsUseCase(compositeDishRepository) }
     val calculateCalorieHistory = CalculateCalorieHistoryUseCase()
     val observeMealHistory by lazy { ObserveMealHistoryUseCase(mealRepository) }
     val deleteMealItem by lazy { DeleteMealItemUseCase(mealRepository) }
@@ -78,11 +76,10 @@ class AppContainer(context: Context) {
     val setModuleEnabled by lazy { SetModuleEnabledUseCase(settingsRepository) }
     val setWeightTarget by lazy { SetWeightTargetUseCase(settingsRepository) }
     val setWeightWeighInDay by lazy { SetWeightWeighInDayUseCase(settingsRepository) }
-    val setColor by lazy { SetColorUseCase(settingsRepository) }
     val exportBackup by lazy { ExportBackupUseCase(backupRepository) }
     val restoreBackup by lazy { RestoreBackupUseCase(backupRepository) }
     val importProducts by lazy { ImportProductsUseCase(backupRepository) }
-    val addMealItem by lazy { AddMealItemUseCase(productRepository, compositeDishRepository, mealRepository) }
+    val addMealItem by lazy { AddMealItemUseCase(mealRepository) }
     val changeMealWeight by lazy { ChangeMealWeightUseCase(mealRepository) }
     val observeDailyMeals by lazy { ObserveDailyMealsUseCase(mealRepository) }
     val disableModule by lazy { DisableModuleUseCase(settingsRepository, taskRepository, mealRepository, savedTimerRepository, weightEntryRepository) }

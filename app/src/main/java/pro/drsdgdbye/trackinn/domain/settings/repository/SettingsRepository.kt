@@ -11,5 +11,4 @@ interface SettingsRepository {
     suspend fun setModuleEnabled(module: String, enabled: Boolean)
     suspend fun setWeightTarget(target: Float)
     suspend fun setWeightWeighInDay(day: Int)
-    suspend fun setColor(key: ColorSettingKey, color: String)
 }

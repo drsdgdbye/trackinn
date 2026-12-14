@@ -4,95 +4,86 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.di.appContainer
-import pro.drsdgdbye.trackinn.domain.calorie.model.Product
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.CreateProductUseCase
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteProductUseCase
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetProductUseCase
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.UpdateProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.model.*
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.*
 
 class ProductEditorViewModel(
     private val getProduct: GetProductUseCase,
-    private val createProduct: CreateProductUseCase,
-    private val updateProduct: UpdateProductUseCase,
-    private val deleteProductUseCase: DeleteProductUseCase
+    private val saveProduct: SaveProductUseCase,
+    private val deleteProduct: DeleteProductUseCase,
+    private val countDishes: CountProductDishesUseCase,
+    observeCategories: ObserveCategoriesUseCase
 ) : ViewModel() {
+    val categories = observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private var original: Product? = null
+    private var initial: ProductDraft? = null
+    private val current = MutableStateFlow<ProductDraft?>(null)
+    val draft = current.asStateFlow()
+    val busy = MutableStateFlow(false)
+    val failed = MutableStateFlow(false)
+    val duplicate = MutableStateFlow<Long?>(null)
+    val usages = MutableStateFlow<Int?>(null)
+    val attempted = MutableStateFlow(false)
+    val savedId = MutableStateFlow<Long?>(null)
+    val editing get() = original != null
 
-    val name = MutableStateFlow("")
-    val category = MutableStateFlow("")
-    val unit = MutableStateFlow("GRAM")
-    val calories = MutableStateFlow("")
-    val protein = MutableStateFlow("")
-    val fat = MutableStateFlow("")
-    val carbs = MutableStateFlow("")
-
-    private val _isLoaded = MutableStateFlow(false)
-    val isLoaded: StateFlow<Boolean> = _isLoaded
-
-    private var productId: Long = -1
-
-    fun loadProduct(id: Long) {
-        if (id <= 0 || _isLoaded.value) return
-        productId = id
-        viewModelScope.launch {
-            val product = getProduct(id) ?: return@launch
-            name.value = product.name
-            category.value = product.category ?: ""
-            unit.value = product.unit
-            calories.value = product.caloriesPer100.toString()
-            protein.value = product.proteinPer100.toString()
-            fat.value = product.fatPer100.toString()
-            carbs.value = product.carbsPer100.toString()
-            _isLoaded.value = true
+    fun load(id: Long, name: String = "") {
+        if ((initial != null && id <= 0) || original?.id == id) return
+        runOperation {
+            original = if (id > 0) requireNotNull(getProduct(id)) else null
+            initial = original?.let(::ProductDraft) ?: ProductDraft(name = name)
+            current.value = initial
+            attempted.value = false
+            duplicate.value = null
         }
     }
 
-    fun saveProduct(onSuccess: () -> Unit) {
-        val n = name.value.trim()
-        val cal = calories.value.toIntOrNull() ?: return
-        if (n.isBlank()) return
+    fun edit(next: ProductDraft) {
+        if (busy.value) return
+        current.value = next
+        failed.value = false
+        duplicate.value = null
+    }
 
-        viewModelScope.launch {
-            val product = Product(
-                id = if (productId > 0) productId else 0,
-                name = n,
-                category = category.value.ifBlank { null },
-                unit = unit.value,
-                caloriesPer100 = cal,
-                proteinPer100 = protein.value.toIntOrNull() ?: 0,
-                fatPer100 = fat.value.toIntOrNull() ?: 0,
-                carbsPer100 = carbs.value.toIntOrNull() ?: 0,
-                lastModified = System.currentTimeMillis()
-            )
-            if (productId > 0) updateProduct(product)
-            else createProduct(product)
-            onSuccess()
+    fun changed() = initial != current.value
+
+    fun save() {
+        val value = current.value ?: return
+        attempted.value = true
+        runOperation {
+            when (val result = saveProduct(original?.id ?: 0L, value)) {
+                is ProductSaveResult.Saved -> savedId.value = result.id
+                is ProductSaveResult.Duplicate -> duplicate.value = result.id
+                is ProductSaveResult.Invalid -> Unit
+            }
         }
     }
 
-    fun deleteProduct(onSuccess: () -> Unit) {
-        if (productId <= 0) return
+    fun requestDelete() = runOperation { usages.value = countDishes(requireNotNull(original).id) }
+    fun delete() = runOperation {
+        usages.value = null
+        deleteProduct(requireNotNull(original))
+        savedId.value = 0L
+    }
+
+    private fun runOperation(block: suspend () -> Unit) {
+        if (busy.value || savedId.value != null) return
+        busy.value = true
+        failed.value = false
         viewModelScope.launch {
-            val product = getProduct(productId) ?: return@launch
-            deleteProductUseCase(product)
-            onSuccess()
+            try { block() } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { failed.value = true }
+            finally { busy.value = false }
         }
     }
 
     companion object {
         val Factory = viewModelFactory {
-            initializer {
-                val container = appContainer()
-                ProductEditorViewModel(
-                    container.getProduct,
-                    container.createProduct,
-                    container.updateProduct,
-                    container.deleteProduct
-                )
-            }
+            initializer { with(appContainer()) { ProductEditorViewModel(getProduct, saveProduct, deleteProduct, countProductDishes, observeCategories) } }
         }
     }
 }

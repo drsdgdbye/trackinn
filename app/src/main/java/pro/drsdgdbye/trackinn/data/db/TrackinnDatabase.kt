@@ -35,7 +35,7 @@ import pro.drsdgdbye.trackinn.data.db.entity.WeightEntryEntity
         SavedTimerEntity::class,
         WeightEntryEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class TrackinnDatabase : RoomDatabase() {
@@ -135,7 +135,7 @@ abstract class TrackinnDatabase : RoomDatabase() {
 
         internal fun open(context: Context, name: String): TrackinnDatabase =
             Room.databaseBuilder(context.applicationContext, TrackinnDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
 
         fun getInstance(context: Context): TrackinnDatabase {

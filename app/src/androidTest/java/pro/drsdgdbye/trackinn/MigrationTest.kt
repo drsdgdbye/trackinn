@@ -156,6 +156,9 @@ class MigrationTest {
         assertEquals(0, items[0].protein)
         assertEquals(0, items[0].fat)
         assertEquals(0, items[0].carbs)
+        assertEquals(false, items[0].milliliters)
+        runBlocking { roomDb.mealDao().updateItem(items[0].copy(milliliters = true)) }
+        assertTrue(runBlocking { roomDb.mealDao().getItemsByMealIdList(items[0].mealId).single().milliliters })
 
         roomDb.close()
     }

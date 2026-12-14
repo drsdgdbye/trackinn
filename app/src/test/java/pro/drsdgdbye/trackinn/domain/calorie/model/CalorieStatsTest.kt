@@ -78,7 +78,8 @@ class CalorieStatsTest {
         val items = itemsOn(
             today to 1000,
             today.minusDays(1) to 1500,
-            today.minusDays(2) to 500
+            today.minusDays(2) to 500,
+            today.minusWeeks(1) to 3200
         )
         val stats = CalorieStats.computeDashboardStats(items, today, StatsPeriod.WEEK, zone, goal)
         assertEquals(1000, stats.averageCalories)

@@ -27,14 +27,6 @@ object SettingsKeys {
     val WEIGHT_WEIGH_IN_DAY = intPreferencesKey("weight_weigh_in_day")
     val MODULE_WEIGHT = booleanPreferencesKey("module_weight")
 
-    val COMPLETED_TASK_COLOR = stringPreferencesKey("completed_task_color")
-    val DEADLINE_SAFE_COLOR = stringPreferencesKey("deadline_safe_color")
-    val DEADLINE_WARNING_COLOR = stringPreferencesKey("deadline_warning_color")
-    val DEADLINE_DANGER_COLOR = stringPreferencesKey("deadline_danger_color")
-
-    val PROGRESS_BAR_COLOR = stringPreferencesKey("progress_bar_color")
-    val APPROACHING_GOAL_COLOR = stringPreferencesKey("approaching_goal_color")
-    val EXCEEDING_GOAL_COLOR = stringPreferencesKey("exceeding_goal_color")
 }
 
 class SettingsRepositoryImpl(private val context: Context) : SettingsRepository {
@@ -56,13 +48,6 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             weightTarget = it[SettingsKeys.WEIGHT_TARGET] ?: defaults.weightTarget,
             weightWeighInDay = it[SettingsKeys.WEIGHT_WEIGH_IN_DAY] ?: defaults.weightWeighInDay,
             moduleWeight = it[SettingsKeys.MODULE_WEIGHT] ?: defaults.moduleWeight,
-            completedTaskColor = it[SettingsKeys.COMPLETED_TASK_COLOR] ?: defaults.completedTaskColor,
-            deadlineSafeColor = it[SettingsKeys.DEADLINE_SAFE_COLOR],
-            deadlineWarningColor = it[SettingsKeys.DEADLINE_WARNING_COLOR] ?: defaults.deadlineWarningColor,
-            deadlineDangerColor = it[SettingsKeys.DEADLINE_DANGER_COLOR] ?: defaults.deadlineDangerColor,
-            progressBarColor = it[SettingsKeys.PROGRESS_BAR_COLOR] ?: defaults.progressBarColor,
-            approachingGoalColor = it[SettingsKeys.APPROACHING_GOAL_COLOR] ?: defaults.approachingGoalColor,
-            exceedingGoalColor = it[SettingsKeys.EXCEEDING_GOAL_COLOR] ?: defaults.exceedingGoalColor
         )
     }
 
@@ -98,18 +83,5 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
 
     override suspend fun setWeightWeighInDay(day: Int) {
         context.dataStore.edit { it[SettingsKeys.WEIGHT_WEIGH_IN_DAY] = day }
-    }
-
-    override suspend fun setColor(key: ColorSettingKey, color: String) {
-        val preference = when (key) {
-            ColorSettingKey.COMPLETED_TASK_COLOR -> SettingsKeys.COMPLETED_TASK_COLOR
-            ColorSettingKey.DEADLINE_SAFE_COLOR -> SettingsKeys.DEADLINE_SAFE_COLOR
-            ColorSettingKey.DEADLINE_WARNING_COLOR -> SettingsKeys.DEADLINE_WARNING_COLOR
-            ColorSettingKey.DEADLINE_DANGER_COLOR -> SettingsKeys.DEADLINE_DANGER_COLOR
-            ColorSettingKey.PROGRESS_BAR_COLOR -> SettingsKeys.PROGRESS_BAR_COLOR
-            ColorSettingKey.APPROACHING_GOAL_COLOR -> SettingsKeys.APPROACHING_GOAL_COLOR
-            ColorSettingKey.EXCEEDING_GOAL_COLOR -> SettingsKeys.EXCEEDING_GOAL_COLOR
-        }
-        context.dataStore.edit { it[preference] = color }
     }
 }

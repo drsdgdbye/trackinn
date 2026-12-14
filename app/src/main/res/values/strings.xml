@@ -1,5 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="create_product">Создать продукт</string>
+    <string name="save_product">Сохранить продукт</string>
+    <string name="save_quantity">Сохранить и указать количество</string>
+    <string name="product_saved">Продукт сохранён</string>
+    <string name="product_actions">Действия с продуктом</string>
+    <string name="product_empty">Продукты не найдены. Измените поиск или создайте новый продукт.</string>
+    <string name="all_categories">Все категории</string>
+    <string name="uncategorized">Без категории</string>
+    <string name="category_title">Категория</string>
+    <string name="search_category">Найти или ввести категорию</string>
+    <string name="create_category">Создать «%s»</string>
+    <string name="recent_products">Недавние</string>
+    <string name="alphabetical">По алфавиту</string>
+    <string name="energy_kcal">Калорийность (ккал)</string>
+    <string name="ml_short">мл</string>
+    <string name="volume_ml">Объём (мл)</string>
+    <string name="per_hundred_ml">На 100 мл</string>
+    <string name="calories_per_100ml">%d ккал на 100 мл</string>
+    <string name="positive_ml">Укажите целое число миллилитров больше нуля</string>
+    <string name="enter_product_name">Введите название продукта</string>
+    <string name="enter_energy">Укажите калорийность</string>
+    <string name="invalid_nutrient">Введите целое число не меньше нуля</string>
+    <string name="lose_product">Если выйти сейчас, изменения в продукте будут потеряны.</string>
+    <string name="product_duplicate">Продукт с таким названием уже есть. Открыть его вместо текущего черновика?</string>
+    <string name="open_existing">Открыть продукт</string>
+    <string name="product_in_recipes">Блюд с этим продуктом: %d. После удаления обновите их состав. История питания сохранится.</string>
+    <string name="calorie_over">Сверх цели: %d ккал</string>
+    <string name="my_dishes">Мои блюда</string>
+    <string name="create_dish">Создать блюдо</string>
+    <string name="recipe_hint">Создайте первое блюдо. Добавьте ингредиенты и укажите готовый вес — TrackInn рассчитает КБЖУ.</string>
+    <string name="dish_saved">Блюдо сохранено</string>
+    <string name="save_recipe">Сохранить блюдо</string>
+    <string name="save_recipe_changes">Сохранить изменения</string>
+    <string name="save_portion">Сохранить и выбрать порцию</string>
+    <string name="recipe_actions">Действия с блюдом</string>
+    <string name="enter_dish_name">Введите название блюда</string>
+    <string name="need_ingredient">Добавьте хотя бы один ингредиент</string>
+    <string name="missing_product">Состав неполный. Проверьте ингредиенты в редакторе блюда.</string>
+    <string name="positive_grams">Укажите целое число граммов больше нуля</string>
+    <string name="ingredient_count">Ингредиентов: %d</string>
+    <string name="add_ingredient">Добавить ингредиент</string>
+    <string name="add_to_recipe">Добавить в блюдо</string>
+    <string name="add_another">Добавить и выбрать ещё</string>
+    <string name="weight_explanation">Взвесьте блюдо после приготовления без посуды. Вес может измениться при варке или жарке.</string>
+    <string name="use_sum">Использовать сумму ингредиентов · %d г</string>
+    <string name="nutrition">Пищевая ценность</string>
+    <string name="per_hundred">На 100 г</string>
+    <string name="whole_dish">Всё блюдо</string>
+    <string name="full_weight">Вес всего блюда: %d г</string>
+    <string name="unsaved_recipe">Несохранённые изменения</string>
+    <string name="lose_recipe">Если выйти сейчас, изменения в рецепте будут потеряны.</string>
+    <string name="keep_editing">Продолжить редактирование</string>
+    <string name="exit_unsaved">Выйти без сохранения</string>
+    <string name="search_hint">Введите часть названия продукта</string>
+    <string name="more_products">Показать ещё</string>
+    <string name="food_not_found">Ничего не найдено</string>
+    <string name="food_error">Не удалось выполнить операцию. Попробуйте ещё раз.</string>
+    <string name="practice_empty">В этом периоде пока нет сессий. Выберите другой период или запустите таймер медитации.</string>
+    <string name="practice_finished">Завершено</string>
+    <string name="practice_streak">Текущая серия</string>
+    <string name="practice_log">Журнал сессий</string>
+    <string name="practice_period">За выбранный период</string>
+    <string name="practice_custom">Свой диапазон дат · только для журнала</string>
+    <string name="practice_done">Завершена</string>
+    <string name="practice_stopped">Прервана</string>
+    <string name="practice_days">Минуты по дням</string>
+    <string name="practice_months">Минуты по месяцам</string>
+    <string name="practice_sessions">Сессий: %d</string>
+    <string name="practice_calendar">Календарь практики · мин</string>
+    <string name="goal_calendar_hint" formatted="false">В цель засчитываются дни с 60–100% нормы. Серым отмечены дни без записей или ниже 60%.</string>
+    <string name="calorie_mean">В среднем за день с записями</string>
+    <string name="energy_daily">Калории по дням</string>
+    <string name="month_mean">Среднее за день по месяцам</string>
+    <string name="goal_line">Линия цели · %d ккал в день</string>
+    <string name="goal_calendar">Календарь · доля дневной цели</string>
+    <string name="calorie_log">Журнал за все периоды</string>
+    <string name="calorie_period_empty">За этот период записей нет. Добавьте приём пищи или выберите другой период.</string>
+    <string name="settings_general">Интерфейс</string>
+    <string name="settings_goals">Цели</string>
+    <string name="energy_goal">Калории в день</string>
+    <string name="mass_goal">Целевой вес</string>
+    <string name="goal_unset">Не задан</string>
+    <string name="settings_version">TrackInn · Версия %s</string>
+    <string name="tasks_done">Выполнено задач</string>
+    <string name="tasks_hint">Добавьте первую задачу. Если у неё есть срок, укажите дату и время.</string>
+    <string name="timer_hint">Создайте первый таймер. Выберите длительность и звуки для практики.</string>
+    <string name="practice_time">Время практики</string>
+    <string name="practice_count">Сессий: %1$d  ·  Дней подряд: %2$d</string>
+    <string name="latest_weight">Последнее взвешивание</string>
+    <string name="weight_hint">Запишите вес. После двух взвешиваний в статистике появится график.</string>
+    <string name="move_item">Изменить порядок</string>
     <string name="app_name">TrackInn</string>
 
     <!-- Common -->
@@ -25,12 +116,7 @@
     <!-- Settings -->
     <string name="settings_title">Настройки</string>
     <string name="settings_modules">Модули</string>
-    <string name="settings_general">Общее</string>
-    <string name="settings_todo">Задачи</string>
-    <string name="settings_calories">Трекер калорий</string>
     <string name="settings_data">Данные</string>
-    <string name="settings_about">О приложении</string>
-    <string name="settings_version">Версия: 1.0</string>
 
     <string name="module_todo">Задачи</string>
     <string name="module_calories">Калории</string>
@@ -55,14 +141,7 @@
     <string name="language_ru">Русский</string>
     <string name="language_en">English</string>
 
-    <string name="color_completed">Цвет выполненных</string>
-    <string name="color_no_deadline">Цвет без дедлайна</string>
-    <string name="color_deadline_start">Цвет дедлайн (начало)</string>
-    <string name="color_deadline_critical">Цвет дедлайн (критично)</string>
     <string name="daily_goal">Дневная цель (ккал)</string>
-    <string name="color_progress">Цвет прогресса</string>
-    <string name="color_approaching">Цвет приближения</string>
-    <string name="color_exceeding">Цвет превышения</string>
 
     <string name="export_json">Экспорт в JSON</string>
     <string name="import_json">Импорт из JSON</string>
@@ -74,8 +153,6 @@
     <string name="import_read_error">Ошибка чтения файла</string>
     <string name="import_products_done">Импортировано %d продуктов</string>
 
-    <string name="pick_color">Выберите цвет</string>
-    <string name="pick_color_confirm">Выбрать</string>
 
     <!-- Todo -->
     <string name="todo_add">Добавить задачу</string>
@@ -248,7 +325,6 @@
     <string name="weight_target_reached">Цель достигнута</string>
     <string name="weight_chart_min_entries">Добавьте минимум 2 записи для графика</string>
     <string name="weight_target_label">Цель</string>
-    <string name="settings_weight">Трекер веса</string>
     <string name="weight_target">Целевой вес (кг)</string>
     <string name="weight_weigh_in_day">День взвешивания</string>
 
