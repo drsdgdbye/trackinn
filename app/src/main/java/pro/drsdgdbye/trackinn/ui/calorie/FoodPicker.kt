@@ -28,7 +28,7 @@ import pro.drsdgdbye.trackinn.ui.theme.*
 @Composable
 internal fun NutritionPanel(value: Nutrients) {
     Column(Modifier.fillMaxWidth().cardSurface().padding(PageInset), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-        Text(stringResource(R.string.calories_short, value.calories), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.calories_short, value.calories.formatted()), style = MaterialTheme.typography.titleLarge)
         MacroBreakdown(value.protein, value.fat, value.carbs)
     }
 }
@@ -40,12 +40,12 @@ internal fun FoodRow(food: Food, detail: String, tag: String, onClick: () -> Uni
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CardGap)) {
             Text(food.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (nutrients != null) Text(stringResource(R.string.calories_short, nutrients.calories),
+            if (nutrients != null) Text(stringResource(R.string.calories_short, nutrients.calories.formatted()),
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
         }
         if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (nutrients == null) Text(stringResource(R.string.missing_product), color = MaterialTheme.colorScheme.error)
-        else Text(stringResource(R.string.macros_format, nutrients.protein, nutrients.fat, nutrients.carbs) +
+        else Text(macroText(nutrients.protein, nutrients.fat, nutrients.carbs) +
             "  ·  " + stringResource(if (food.milliliters) R.string.per_hundred_ml else R.string.per_hundred), style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -150,7 +150,7 @@ internal fun FoodQuantity(
             return@Column
         }
         if (dish) Text(stringResource(R.string.full_weight, food.cookedGrams))
-        else Text(stringResource(if (food.milliliters) R.string.calories_per_100ml else R.string.calories_per_100g, food.total.calories), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else Text(stringResource(if (food.milliliters) R.string.calories_per_100ml else R.string.calories_per_100g, food.total.calories.formatted()), color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag(if (back == null) "addmeal.weight" else "dish.editor.quantity"),
             singleLine = true, label = { Text(stringResource(if (food.milliliters) R.string.volume_ml else R.string.weight_gram)) }, isError = value == null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))

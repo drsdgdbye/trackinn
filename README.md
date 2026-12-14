@@ -53,10 +53,10 @@ Products can be imported from a JSON file. The JSON must contain an array of pro
 | `name` | String | Yes | Product name |
 | `category` | String | No | Category (e.g. "Meat", "Grains", "Dairy") |
 | `unit` | String | No | Default unit, defaults to `"GRAM"` |
-| `caloriesPer100` | Int | Yes | kcal per 100 g |
-| `proteinPer100` | Int | Yes | Protein (g) per 100 g |
-| `fatPer100` | Int | Yes | Fat (g) per 100 g |
-| `carbsPer100` | Int | Yes | Carbs (g) per 100 g |
+| `caloriesPer100` | Number | Yes | kcal per 100 g or ml |
+| `proteinPer100` | Number | Yes | Protein (g) per 100 g or ml |
+| `fatPer100` | Number | Yes | Fat (g) per 100 g or ml |
+| `carbsPer100` | Number | Yes | Carbs (g) per 100 g or ml |
 
 > Imported products are merged by name — duplicate names are skipped.
 

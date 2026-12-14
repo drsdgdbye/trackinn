@@ -121,9 +121,9 @@ fun CalorieScreen(
                 item {
                     SummaryCard(
                         dateFormat.format(Date(today)),
-                        stringResource(R.string.calories_format, totalCalories, caloriesDailyGoal),
+                        stringResource(R.string.calories_format, totalCalories.formatted(), caloriesDailyGoal),
                         Icons.Outlined.LocalFireDepartment,
-                        detail = if (progress > 1f) stringResource(R.string.calorie_over, totalCalories - caloriesDailyGoal) else null,
+                        detail = if (progress > 1f) stringResource(R.string.calorie_over, (totalCalories - caloriesDailyGoal).formatted()) else null,
                         progress = progress
                     )
                     Spacer(Modifier.height(PageInset))
@@ -226,13 +226,13 @@ private fun MealSection(
                     Text(item.name, style = MaterialTheme.typography.bodyLarge)
                     Text(
                         "${item.weight} ${stringResource(if (item.milliliters) R.string.ml_short else R.string.gram_short)}   ·   " +
-                            stringResource(R.string.macros_format, item.protein, item.fat, item.carbs),
+                            macroText(item.protein, item.fat, item.carbs),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
-                    stringResource(R.string.calories_short, item.calories),
+                    stringResource(R.string.calories_short, item.calories.formatted()),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(end = CardGap)
                 )
@@ -269,19 +269,14 @@ private fun EditMealItemDialog(
                         .testTag("calorie.item.edit.weight")
                 )
                 if (weight != null && weight > 0) {
-                    val newCalories = if (item.weight > 0) {
-                        (item.calories.toLong() * weight / item.weight).toInt()
-                    } else item.calories
-                    val newProtein = (item.proteinPer100.toLong() * weight / 100).toInt()
-                    val newFat = (item.fatPer100.toLong() * weight / 100).toInt()
-                    val newCarbs = (item.carbsPer100.toLong() * weight / 100).toInt()
+                    val preview = item.resized(weight)
                     Text(
-                        stringResource(R.string.approx_calories, newCalories),
+                        stringResource(R.string.approx_calories, preview.calories.formatted()),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                     Text(
-                        stringResource(R.string.macros_format, newProtein, newFat, newCarbs),
+                        macroText(preview.protein, preview.fat, preview.carbs),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)

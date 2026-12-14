@@ -17,16 +17,16 @@
     <string name="ml_short">ml</string>
     <string name="volume_ml">Volume (ml)</string>
     <string name="per_hundred_ml">Per 100 ml</string>
-    <string name="calories_per_100ml">%d kcal per 100 ml</string>
+    <string name="calories_per_100ml">%s kcal per 100 ml</string>
     <string name="positive_ml">Enter a positive whole number of milliliters</string>
     <string name="enter_product_name">Enter a product name</string>
     <string name="enter_energy">Enter calories</string>
-    <string name="invalid_nutrient">Enter a whole number of zero or more</string>
+    <string name="invalid_nutrient">Enter a nonnegative number, for example 2.5</string>
     <string name="lose_product">Leaving now will discard your product changes.</string>
     <string name="product_duplicate">A product with this name already exists. Open it instead of the current draft?</string>
     <string name="open_existing">Open product</string>
     <string name="product_in_recipes">Dishes using this product: %d. Update their ingredients after deletion. Your meal history will be preserved.</string>
-    <string name="calorie_over">%d kcal over goal</string>
+    <string name="calorie_over">%s kcal over goal</string>
     <string name="my_dishes">My dishes</string>
     <string name="create_dish">Create dish</string>
     <string name="recipe_hint">Create your first dish. Add ingredients and the cooked weight to calculate calories and macros.</string>
@@ -172,14 +172,14 @@
     <string name="meal_lunch">Lunch</string>
     <string name="meal_snack">Snack</string>
     <string name="meal_dinner">Dinner</string>
-    <string name="calories_format">%1$d / %2$d kcal</string>
+    <string name="calories_format">%1$s / %2$d kcal</string>
 
     <string name="add_to_meal">Add to %s</string>
     <string name="search_product">Search product or dish…</string>
     <string name="weight_gram">Weight (g)</string>
-    <string name="calories_per_100g">%d kcal/100g</string>
+    <string name="calories_per_100g">%s kcal/100g</string>
     <string name="composite_dish">Composite dish</string>
-    <string name="approx_calories">~%d kcal</string>
+    <string name="approx_calories">~%s kcal</string>
     <string name="create_new_product">Create new product</string>
     <string name="new_product">New product</string>
     <string name="product_name">Name</string>
@@ -211,7 +211,7 @@
     <string name="gram_short">g</string>
     <string name="delete_dish">Delete dish?</string>
     <string name="delete_dish_confirm">This action cannot be undone.</string>
-    <string name="calories_short">%d kcal</string>
+    <string name="calories_short">%s kcal</string>
     <string name="protein_short">P:%d</string>
     <string name="fat_short">F:%d</string>
     <string name="carbs_short">C:%d</string>
@@ -271,7 +271,7 @@
     <string name="table_protein">P</string>
     <string name="table_fat">F</string>
     <string name="table_carbs">C</string>
-    <string name="macros_format">P:%1$d F:%2$d C:%3$d</string>
+    <string name="macros_format">P:%1$s F:%2$s C:%3$s</string>
     <string name="macros_percent_format">P:%1$d%% F:%2$d%% C:%3$d%%</string>
     <string name="macros_with_weight">P:%1$d F:%2$d C:%3$d (for %4$dg)</string>
     <string name="no_entries">No entries</string>

@@ -134,6 +134,7 @@ class BackupRepositoryImpl(
         try {
             val type = object : TypeToken<List<ProductEntity>>() {}.type
             val products: List<ProductEntity> = gson.fromJson(json, type)
+            products.forEach { it.validateNutrition() }
             val count = db.withTransaction {
                 val names = db.productDao().getNames().toMutableSet()
                 val additions = products.filter { names.add(it.name) }.map { it.copy(id = 0) }
@@ -148,6 +149,12 @@ class BackupRepositoryImpl(
     }
 }
 
+private fun ProductEntity.validateNutrition() {
+    require(listOf(caloriesPer100, proteinPer100, fatPer100, carbsPer100).all { it in 0.0..Int.MAX_VALUE.toDouble() }) {
+        "Некорректные КБЖУ продукта"
+    }
+}
+
 internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     val root = gson.fromJson(json, JsonObject::class.java)
     require(root.has("version"))
@@ -156,6 +163,11 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     }
     val data = gson.fromJson(root, ExportData::class.java)
     require(data.version == 1)
+    data.products.forEach { it.validateNutrition() }
+    for (item in data.mealItems) {
+        require(listOf(item.calories, item.proteinPer100, item.fatPer100, item.carbsPer100,
+            item.protein, item.fat, item.carbs).all { it.isFinite() && it >= 0 }) { "Некорректные КБЖУ порции" }
+    }
     for ((key, value) in data.settings) {
         if (value == null) continue
         when (key) {

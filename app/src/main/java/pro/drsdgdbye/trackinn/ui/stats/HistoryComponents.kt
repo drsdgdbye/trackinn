@@ -95,8 +95,8 @@ internal fun RowScope.DateField(section: String, label: Int, key: String, value:
 }
 
 @Composable
-internal fun HistoryBars(dates: List<LocalDate>, points: List<Int>, period: StatsPeriod, selected: Int,
-                         goal: Int?, unit: Int, onSelect: (Int) -> Unit) {
+internal fun HistoryBars(dates: List<LocalDate>, points: List<Double>, period: StatsPeriod, selected: Int,
+                         goal: Int?, descriptions: List<String>, onSelect: (Int) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val short = DateTimeFormatter.ofPattern(when (period) {
         StatsPeriod.WEEK -> "EE"
@@ -104,7 +104,7 @@ internal fun HistoryBars(dates: List<LocalDate>, points: List<Int>, period: Stat
         StatsPeriod.YEAR -> "MMM"
     }, locale)
     val full = DateTimeFormatter.ofPattern(if (period == StatsPeriod.YEAR) "LLLL yyyy" else "d MMMM", locale)
-    val scale = maxOf(1, goal ?: 0, points.max())
+    val scale = maxOf(1.0, goal?.toDouble() ?: 0.0, points.max()).toFloat()
     val scroll = rememberScrollState()
     LaunchedEffect(points) { scroll.scrollTo((scroll.maxValue * selected.toFloat() / points.lastIndex.coerceAtLeast(1)).toInt()) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -114,7 +114,7 @@ internal fun HistoryBars(dates: List<LocalDate>, points: List<Int>, period: Stat
             Row(Modifier.selectableGroup()) {
                 points.forEachIndexed { index, day ->
                     val chosen = selected == index
-                    val description = full.format(dates[index]) + ": " + stringResource(unit, day)
+                    val description = full.format(dates[index]) + ": " + descriptions[index]
                     Column(Modifier.width(width).semantics { contentDescription = description }
                         .selectable(chosen) { onSelect(index) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.height(height).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {

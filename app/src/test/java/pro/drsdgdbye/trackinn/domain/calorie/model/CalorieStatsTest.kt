@@ -25,10 +25,10 @@ class CalorieStatsTest {
                 mealId = 1,
                 name = "test",
                 weight = 100,
-                calories = calories,
-                protein = protein,
-                fat = fat,
-                carbs = carbs
+                calories = calories.toDouble(),
+                protein = protein.toDouble(),
+                fat = fat.toDouble(),
+                carbs = carbs.toDouble()
             ),
             date = dateMillis
         )
@@ -42,35 +42,35 @@ class CalorieStatsTest {
 
     @Test
     fun isValidDay_below60Percent_invalid() {
-        assertFalse(CalorieStats.isValidDay(1199, goal))
-        assertTrue(CalorieStats.isValidDay(1200, goal))
+        assertFalse(CalorieStats.isValidDay(1199.0, goal))
+        assertTrue(CalorieStats.isValidDay(1200.0, goal))
     }
 
     @Test
     fun isValidDay_overGoal_invalid() {
-        assertTrue(CalorieStats.isValidDay(2000, goal))
-        assertFalse(CalorieStats.isValidDay(2001, goal))
+        assertTrue(CalorieStats.isValidDay(2000.0, goal))
+        assertFalse(CalorieStats.isValidDay(2001.0, goal))
     }
 
     @Test
     fun isValidDay_noEntries_invalid() {
-        assertFalse(CalorieStats.isValidDay(0, goal))
+        assertFalse(CalorieStats.isValidDay(0.0, goal))
     }
 
     @Test
     fun isValidDay_zeroGoal_invalid() {
-        assertFalse(CalorieStats.isValidDay(1000, 0))
+        assertFalse(CalorieStats.isValidDay(1000.0, 0))
     }
 
     @Test
     fun heatmapLevel_boundaries() {
-        assertEquals(0, CalorieStats.heatmapLevel(1199, goal))
-        assertEquals(1, CalorieStats.heatmapLevel(1200, goal))
-        assertEquals(1, CalorieStats.heatmapLevel(1600, goal))
-        assertEquals(2, CalorieStats.heatmapLevel(1601, goal))
-        assertEquals(2, CalorieStats.heatmapLevel(2000, goal))
-        assertEquals(3, CalorieStats.heatmapLevel(2001, goal))
-        assertEquals(0, CalorieStats.heatmapLevel(0, goal))
+        assertEquals(0, CalorieStats.heatmapLevel(1199.0, goal))
+        assertEquals(1, CalorieStats.heatmapLevel(1200.0, goal))
+        assertEquals(1, CalorieStats.heatmapLevel(1600.0, goal))
+        assertEquals(2, CalorieStats.heatmapLevel(1601.0, goal))
+        assertEquals(2, CalorieStats.heatmapLevel(2000.0, goal))
+        assertEquals(3, CalorieStats.heatmapLevel(2001.0, goal))
+        assertEquals(0, CalorieStats.heatmapLevel(0.0, goal))
     }
 
     @Test
@@ -82,13 +82,13 @@ class CalorieStatsTest {
             today.minusWeeks(1) to 3200
         )
         val stats = CalorieStats.computeDashboardStats(items, today, StatsPeriod.WEEK, zone, goal)
-        assertEquals(1000, stats.averageCalories)
+        assertEquals(1000.0, stats.averageCalories, 1e-9)
     }
 
     @Test
     fun averageCalories_empty_returnsZero() {
         val stats = CalorieStats.computeDashboardStats(emptyList(), today, StatsPeriod.WEEK, zone, goal)
-        assertEquals(0, stats.averageCalories)
+        assertEquals(0.0, stats.averageCalories, 1e-9)
     }
 
     @Test
@@ -175,9 +175,9 @@ class CalorieStatsTest {
         )
         val result = CalorieStats.computeWeeklyStats(items, today, StatsPeriod.MONTH, zone)
         assertEquals(4, result.size)
-        assertEquals(1500, result.last().totalCalories)
-        assertEquals(700, result[result.size - 2].totalCalories)
-        assertEquals(0, result.first().totalCalories)
+        assertEquals(1500.0, result.last().totalCalories, 1e-9)
+        assertEquals(700.0, result[result.size - 2].totalCalories, 1e-9)
+        assertEquals(0.0, result.first().totalCalories, 1e-9)
     }
 
     @Test
@@ -185,7 +185,7 @@ class CalorieStatsTest {
         val items = itemsOn(today to 1000)
         val result = CalorieStats.computeWeeklyStats(items, today, StatsPeriod.YEAR, zone)
         assertEquals(12, result.size)
-        assertEquals(1000, result.last().totalCalories)
+        assertEquals(1000.0, result.last().totalCalories, 1e-9)
     }
 
     @Test
@@ -201,9 +201,9 @@ class CalorieStatsTest {
         val result = CalorieStats.computeDailyStats(items, today, StatsPeriod.WEEK, zone)
         assertEquals(7, result.size)
         assertEquals(monday, result.first().date)
-        assertEquals(1200, result.first().calories)
-        assertEquals(800, result.last().calories)
-        assertEquals(0, result[1].calories)
+        assertEquals(1200.0, result.first().calories, 1e-9)
+        assertEquals(800.0, result.last().calories, 1e-9)
+        assertEquals(0.0, result[1].calories, 1e-9)
     }
 
     @Test
@@ -272,8 +272,8 @@ class CalorieStatsTest {
         )
         val map = CalorieStats.dailyCaloriesMap(items, zone)
         assertEquals(2, map.size)
-        assertEquals(800, map[today])
-        assertEquals(400, map[today.minusDays(1)])
+        assertEquals(800.0, map[today]!!, 1e-9)
+        assertEquals(400.0, map[today.minusDays(1)]!!, 1e-9)
     }
 
     @Test
@@ -285,8 +285,8 @@ class CalorieStatsTest {
         )
         val map = CalorieStats.dailyMacroMap(items, zone)
         assertEquals(2, map.size)
-        assertEquals(Triple(40, 25, 90), map[today])
-        assertEquals(Triple(20, 10, 30), map[today.minusDays(1)])
+        assertEquals(Triple(40.0, 25.0, 90.0), map[today])
+        assertEquals(Triple(20.0, 10.0, 30.0), map[today.minusDays(1)])
     }
 
     @Test
@@ -304,9 +304,9 @@ class CalorieStatsTest {
         )
         val result = CalorieStats.computeWeeklyStats(items, today, StatsPeriod.MONTH, zone)
         assertEquals(4, result.size)
-        assertEquals(75, result.last().totalProtein)
-        assertEquals(45, result.last().totalFat)
-        assertEquals(150, result.last().totalCarbs)
+        assertEquals(75.0, result.last().totalProtein, 1e-9)
+        assertEquals(45.0, result.last().totalFat, 1e-9)
+        assertEquals(150.0, result.last().totalCarbs, 1e-9)
     }
 
     @Test
@@ -317,9 +317,9 @@ class CalorieStatsTest {
         )
         val result = CalorieStats.computeDailyStats(items, today, StatsPeriod.WEEK, zone)
         assertEquals(7, result.size)
-        assertEquals(60, result.first().protein)
-        assertEquals(40, result.first().fat)
-        assertEquals(120, result.first().carbs)
-        assertEquals(0, result[1].protein)
+        assertEquals(60.0, result.first().protein, 1e-9)
+        assertEquals(40.0, result.first().fat, 1e-9)
+        assertEquals(120.0, result.first().carbs, 1e-9)
+        assertEquals(0.0, result[1].protein, 1e-9)
     }
 }

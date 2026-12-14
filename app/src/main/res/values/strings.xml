@@ -17,16 +17,16 @@
     <string name="ml_short">мл</string>
     <string name="volume_ml">Объём (мл)</string>
     <string name="per_hundred_ml">На 100 мл</string>
-    <string name="calories_per_100ml">%d ккал на 100 мл</string>
+    <string name="calories_per_100ml">%s ккал на 100 мл</string>
     <string name="positive_ml">Укажите целое число миллилитров больше нуля</string>
     <string name="enter_product_name">Введите название продукта</string>
     <string name="enter_energy">Укажите калорийность</string>
-    <string name="invalid_nutrient">Введите целое число не меньше нуля</string>
+    <string name="invalid_nutrient">Введите неотрицательное число, например 2,5</string>
     <string name="lose_product">Если выйти сейчас, изменения в продукте будут потеряны.</string>
     <string name="product_duplicate">Продукт с таким названием уже есть. Открыть его вместо текущего черновика?</string>
     <string name="open_existing">Открыть продукт</string>
     <string name="product_in_recipes">Блюд с этим продуктом: %d. После удаления обновите их состав. История питания сохранится.</string>
-    <string name="calorie_over">Сверх цели: %d ккал</string>
+    <string name="calorie_over">Сверх цели: %s ккал</string>
     <string name="my_dishes">Мои блюда</string>
     <string name="create_dish">Создать блюдо</string>
     <string name="recipe_hint">Создайте первое блюдо. Добавьте ингредиенты и укажите готовый вес — TrackInn рассчитает КБЖУ.</string>
@@ -172,14 +172,14 @@
     <string name="meal_lunch">Обед</string>
     <string name="meal_snack">Перекус</string>
     <string name="meal_dinner">Ужин</string>
-    <string name="calories_format">%1$d / %2$d ккал</string>
+    <string name="calories_format">%1$s / %2$d ккал</string>
 
     <string name="add_to_meal">Добавить в %s</string>
     <string name="search_product">Поиск продукта или блюда…</string>
     <string name="weight_gram">Вес (г)</string>
-    <string name="calories_per_100g">%d ккал/100г</string>
+    <string name="calories_per_100g">%s ккал/100г</string>
     <string name="composite_dish">Составное блюдо</string>
-    <string name="approx_calories">~%d ккал</string>
+    <string name="approx_calories">~%s ккал</string>
     <string name="create_new_product">Создать новый продукт</string>
     <string name="new_product">Новый продукт</string>
     <string name="product_name">Название</string>
@@ -211,7 +211,7 @@
     <string name="gram_short">г</string>
     <string name="delete_dish">Удалить блюдо?</string>
     <string name="delete_dish_confirm">Это действие нельзя отменить.</string>
-    <string name="calories_short">%d ккал</string>
+    <string name="calories_short">%s ккал</string>
     <string name="protein_short">Б:%d</string>
     <string name="fat_short">Ж:%d</string>
     <string name="carbs_short">У:%d</string>
@@ -271,7 +271,7 @@
     <string name="table_protein">Б</string>
     <string name="table_fat">Ж</string>
     <string name="table_carbs">У</string>
-    <string name="macros_format">Б:%1$d Ж:%2$d У:%3$d</string>
+    <string name="macros_format">Б:%1$s Ж:%2$s У:%3$s</string>
     <string name="macros_percent_format">Б:%1$d%% Ж:%2$d%% У:%3$d%%</string>
     <string name="macros_with_weight">Б:%1$d Ж:%2$d У:%3$d (при %4$dг)</string>
     <string name="no_entries">Нет записей</string>

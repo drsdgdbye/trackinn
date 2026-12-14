@@ -126,7 +126,7 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
                     Column(Modifier.weight(1f)) {
                         Text(row.product?.name ?: stringResource(R.string.missing_product), style = MaterialTheme.typography.titleMedium)
                         row.product?.let { Food(it).portion(row.grams) }?.let {
-                            Text(stringResource(R.string.calories_short, it.calories), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.calories_short, it.calories.formatted()), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     Text("${row.grams} ${stringResource(if (row.product?.unit == "ML") R.string.ml_short else R.string.gram_short)}", Modifier.testTag("dish.editor.ingredient.$index.quantity"),

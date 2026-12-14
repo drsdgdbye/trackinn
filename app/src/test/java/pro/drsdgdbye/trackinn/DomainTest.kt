@@ -22,34 +22,52 @@ class DomainTest {
     @Test
     fun productDraftDistinguishesBlankFromInvalidAmounts() {
         val water = ProductDraft(name = "Вода", calories = "0", unit = "ML")
-        assertEquals(Nutrients(0, 0, 0, 0), water.nutrients())
+        assertEquals(Nutrients(0.0, 0.0, 0.0, 0.0), water.nutrients())
         assertEquals(ProductField.CALORIES, water.copy(calories = "").invalidField())
         assertEquals(ProductField.FAT, water.copy(fat = "-1").invalidField())
-        assertEquals(ProductField.PROTEIN, water.copy(protein = "2,5").invalidField())
+        assertEquals(ProductField.PROTEIN, water.copy(protein = "2,5.1").invalidField())
+    }
+
+    @Test
+    fun fractionalNutritionSurvivesInputResizeAndBackup() {
+        val draft = ProductDraft(name = "Молоко", calories = "52,4", protein = "3.15", fat = "2,5", carbs = "4.7")
+        assertEquals(null, draft.invalidField())
+        assertEquals(Nutrients(52.4, 3.15, 2.5, 4.7), draft.nutrients())
+        assertEquals(null, draft.copy(fat = "NaN").nutrients())
+        val portion = item.copy(calories = 52.4, proteinPer100 = 3.15, fatPer100 = 2.5, carbsPer100 = 4.7).resized(125)
+        assertEquals(65.5, portion.calories, 1e-9)
+        assertEquals(3.9375, portion.protein, 1e-9)
+        val gson = Gson()
+        val backup = ExportData(mealItems = listOf(portion.toEntity()))
+        assertEquals(portion, parseBackup(gson.toJson(backup), gson).mealItems.single().toDomain())
+        val old = gson.toJsonTree(backup).asJsonObject.apply {
+            getAsJsonArray("mealItems")[0].asJsonObject.addProperty("calories", 125)
+        }
+        assertEquals(125.0, parseBackup(old.toString(), gson).mealItems.single().calories, 0.0)
     }
 
     @Test
     fun liquidPortionsDoNotSupplyCookedWeight() {
-        val milk = Product(name = "Молоко", unit = "ML", caloriesPer100 = 60, proteinPer100 = 3, fatPer100 = 3, carbsPer100 = 5)
+        val milk = Product(name = "Молоко", unit = "ML", caloriesPer100 = 60.0, proteinPer100 = 3.0, fatPer100 = 3.0, carbsPer100 = 5.0)
         assertTrue(Food(milk).milliliters)
-        assertEquals(150, Food(milk).portion(250)?.calories)
+        assertEquals(150.0, Food(milk).portion(250)?.calories!!, 1e-9)
         val dish = Food("Каша", listOf(Ingredient(milk, 250)), 180)
         assertEquals(null, dish.ingredientGrams)
-        assertEquals(75, dish.portion(90)?.calories)
+        assertEquals(75.0, dish.portion(90)?.calories!!, 1e-9)
     }
 
     @Test
     fun cookedWeightScalesPortionsWithoutRoundingIndividualIngredients() {
-        val rice = Product(name = "Рис", caloriesPer100 = 350, proteinPer100 = 7, fatPer100 = 1, carbsPer100 = 78)
+        val rice = Product(name = "Рис", caloriesPer100 = 350.0, proteinPer100 = 7.0, fatPer100 = 1.0, carbsPer100 = 78.0)
         val food = Food("Рис варёный", listOf(Ingredient(rice, 50), Ingredient(rice, 50)), 250)
-        assertEquals(Nutrients(350, 7, 1, 78), food.total)
-        assertEquals(Nutrients(140, 2, 0, 31), food.portion(100))
+        assertEquals(Nutrients(350.0, 7.0, 1.0, 78.0), food.total)
+        assertEquals(Nutrients(140.0, 2.8, 0.4, 31.2), food.portion(100))
         assertEquals(food.total, food.portion(250))
         assertEquals(null, food.copy(cookedGrams = 0).portion(100))
         assertEquals(null, food.copy(ingredients = listOf(Ingredient(null, 50))).total)
     }
 
-    private val item = MealItem(41, 12, productId = 23, name = "Рис", weight = 100, calories = 131, proteinPer100 = 7)
+    private val item = MealItem(41, 12, productId = 23, name = "Рис", weight = 100, calories = 131.0, proteinPer100 = 7.0)
 
     @Test
     fun dailyTotalsUseOnlyMatchingMealsAndRecalculatePortions() = runBlocking {
@@ -67,7 +85,7 @@ class DomainTest {
         val change = ChangeMealWeightUseCase(repository)
         change(item, 150)
         change(item, 0)
-        assertEquals(Nutrients(196, 10, 0, 0), ObserveDailyMealsUseCase(repository)(0).first().totals)
+        assertEquals(Nutrients(196.5, 10.5, 0.0, 0.0), ObserveDailyMealsUseCase(repository)(0).first().totals)
     }
 
     @Test

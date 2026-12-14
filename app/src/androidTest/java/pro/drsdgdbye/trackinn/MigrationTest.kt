@@ -63,7 +63,7 @@ class MigrationTest {
         assertEquals(1, meals.size)
         val items = runBlocking { roomDb.mealDao().getItemsByMealIdList(meals[0].id) }
         assertEquals(1, items.size)
-        assertEquals(350, items[0].calories)
+        assertEquals(350.0, items[0].calories, 1e-9)
 
         val tasks = runBlocking { roomDb.taskDao().getAll().first() }
         assertEquals(1, tasks.size)
@@ -102,6 +102,16 @@ class MigrationTest {
         val product = runBlocking { roomDb.productDao().getById(1) }!!
         val dish = runBlocking { roomDb.compositeDishDao().getById(1) }!!
         val meal = runBlocking { roomDb.mealDao().getAll().first() }[0]
+        runBlocking {
+            val ingredient = roomDb.compositeDishDao().getIngredientsList(dish.id).single()
+            assertEquals(product.id, ingredient.productId)
+            val item = roomDb.mealDao().getItemsByMealIdList(meal.id).single()
+            assertEquals(product.id, item.productId)
+            roomDb.productDao().update(product.copy(caloriesPer100 = 120.5, proteinPer100 = 25.75))
+            assertEquals(25.75, roomDb.productDao().getById(product.id)!!.proteinPer100, 0.0)
+            roomDb.mealDao().updateItem(item.copy(fat = 2.75, carbs = 1.25))
+            assertEquals(2.75, roomDb.mealDao().getItemsByMealIdList(meal.id).single().fat, 0.0)
+        }
 
         // Deleting the product must null the references, not crash and not delete rows.
         runBlocking { roomDb.productDao().delete(product) }
@@ -114,7 +124,7 @@ class MigrationTest {
         val itemsAfterProductDelete = runBlocking { roomDb.mealDao().getItemsByMealIdList(meal.id) }
         assertEquals(1, itemsAfterProductDelete.size)
         assertEquals("Soup", itemsAfterProductDelete[0].name)
-        assertEquals(300, itemsAfterProductDelete[0].calories)
+        assertEquals(300.0, itemsAfterProductDelete[0].calories, 1e-9)
         assertEquals(null, itemsAfterProductDelete[0].productId)
         assertEquals(dish.id, itemsAfterProductDelete[0].compositeDishId)
 
@@ -124,7 +134,7 @@ class MigrationTest {
         val itemsAfterDishDelete = runBlocking { roomDb.mealDao().getItemsByMealIdList(meal.id) }
         assertEquals(1, itemsAfterDishDelete.size)
         assertEquals("Soup", itemsAfterDishDelete[0].name)
-        assertEquals(300, itemsAfterDishDelete[0].calories)
+        assertEquals(300.0, itemsAfterDishDelete[0].calories, 1e-9)
         assertEquals(null, itemsAfterDishDelete[0].compositeDishId)
         assertEquals(null, itemsAfterDishDelete[0].productId)
 
@@ -149,13 +159,13 @@ class MigrationTest {
             roomDb.mealDao().getItemsByMealIdList(meals[0].id)
         }
         assertEquals(1, items.size)
-        assertEquals(350, items[0].calories)
-        assertEquals(0, items[0].proteinPer100)
-        assertEquals(0, items[0].fatPer100)
-        assertEquals(0, items[0].carbsPer100)
-        assertEquals(0, items[0].protein)
-        assertEquals(0, items[0].fat)
-        assertEquals(0, items[0].carbs)
+        assertEquals(350.0, items[0].calories, 1e-9)
+        assertEquals(0.0, items[0].proteinPer100, 1e-9)
+        assertEquals(0.0, items[0].fatPer100, 1e-9)
+        assertEquals(0.0, items[0].carbsPer100, 1e-9)
+        assertEquals(0.0, items[0].protein, 1e-9)
+        assertEquals(0.0, items[0].fat, 1e-9)
+        assertEquals(0.0, items[0].carbs, 1e-9)
         assertEquals(false, items[0].milliliters)
         runBlocking { roomDb.mealDao().updateItem(items[0].copy(milliliters = true)) }
         assertTrue(runBlocking { roomDb.mealDao().getItemsByMealIdList(items[0].mealId).single().milliliters })

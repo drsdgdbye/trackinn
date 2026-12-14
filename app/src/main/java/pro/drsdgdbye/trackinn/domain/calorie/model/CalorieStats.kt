@@ -16,10 +16,9 @@ import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
 internal object CalorieStats {
 
     /** Валидный день: есть записи и 60% <= ккал <= 100% цели. */
-    fun isValidDay(calories: Int, goal: Int): Boolean {
+    fun isValidDay(calories: Double, goal: Int): Boolean {
         if (goal <= 0 || calories <= 0) return false
-        val caloriesX100 = calories.toLong() * 100
-        return caloriesX100 >= goal.toLong() * 60 && caloriesX100 <= goal.toLong() * 100
+        return calories >= goal * 0.6 && calories <= goal
     }
 
     /**
@@ -27,10 +26,10 @@ internal object CalorieStats {
      * 0 — белый (<60% цели или нет записей), 1 — жёлтый (60–80%),
      * 2 — зелёный (80–100%), 3 — красный (>100%).
      */
-    fun heatmapLevel(calories: Int, goal: Int): Int = when {
+    fun heatmapLevel(calories: Double, goal: Int): Int = when {
         goal <= 0 || calories <= 0 -> 0
         else -> {
-            val ratio = calories.toDouble() / goal
+            val ratio = calories / goal
             when {
                 ratio < 0.6 -> 0
                 ratio <= 0.8 -> 1
@@ -44,7 +43,7 @@ internal object CalorieStats {
     fun dailyCaloriesMap(
         items: List<MealItemWithDate>,
         zone: ZoneId
-    ): Map<LocalDate, Int> {
+    ): Map<LocalDate, Double> {
         return items
             .groupBy { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() }
             .mapValues { (_, dayItems) -> dayItems.sumOf { it.item.calories } }
@@ -54,7 +53,7 @@ internal object CalorieStats {
     fun dailyMacroMap(
         items: List<MealItemWithDate>,
         zone: ZoneId
-    ): Map<LocalDate, Triple<Int, Int, Int>> {
+    ): Map<LocalDate, Triple<Double, Double, Double>> {
         return items
             .groupBy { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() }
             .mapValues { (_, dayItems) ->
@@ -118,11 +117,11 @@ internal object CalorieStats {
         val daysTotal = (ChronoUnit.DAYS.between(start, end) + 1).toInt()
         val logged = daily.filterKeys { it in start..end }.values
         val daysLogged = logged.size
-        val averageCalories = if (logged.isEmpty()) 0 else logged.sum() / daysLogged
+        val averageCalories = if (logged.isEmpty()) 0.0 else logged.sum() / daysLogged
         var validDays = 0
         var current = start
         while (!current.isAfter(end)) {
-            if (isValidDay(daily[current] ?: 0, goal)) validDays++
+            if (isValidDay(daily[current] ?: 0.0, goal)) validDays++
             current = current.plusDays(1)
         }
         val validPercent = if (daysTotal > 0) validDays * 100 / daysTotal else 0
@@ -137,13 +136,13 @@ internal object CalorieStats {
 
     /** Строгий стрик: подряд идущие валидные дни, заканчивающиеся сегодня. */
     fun computeStreak(
-        daily: Map<LocalDate, Int>,
+        daily: Map<LocalDate, Double>,
         today: LocalDate,
         goal: Int
     ): Int {
         var streak = 0
         var expected = today
-        while (isValidDay(daily[expected] ?: 0, goal)) {
+        while (isValidDay(daily[expected] ?: 0.0, goal)) {
             streak++
             expected = expected.minusDays(1)
         }
@@ -167,13 +166,13 @@ internal object CalorieStats {
                     val weekEnd = now.minusWeeks(i.toLong())
                     val weekStart = weekEnd.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                     val weekEndClamped = weekEnd.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
-                    var calories = 0
-                    var protein = 0
-                    var fat = 0
-                    var carbs = 0
+                    var calories = 0.0
+                    var protein = 0.0
+                    var fat = 0.0
+                    var carbs = 0.0
                     var current = weekStart
                     while (!current.isAfter(weekEndClamped)) {
-                        calories += daily[current] ?: 0
+                        calories += daily[current] ?: 0.0
                         val macros = dailyMacros[current]
                         if (macros != null) {
                             protein += macros.first
@@ -191,13 +190,13 @@ internal object CalorieStats {
                 for (i in 11 downTo 0) {
                     val monthStart = now.minusMonths(i.toLong()).withDayOfMonth(1)
                     val monthEnd = monthStart.plusMonths(1).minusDays(1)
-                    var calories = 0
-                    var protein = 0
-                    var fat = 0
-                    var carbs = 0
+                    var calories = 0.0
+                    var protein = 0.0
+                    var fat = 0.0
+                    var carbs = 0.0
                     var current = monthStart
                     while (!current.isAfter(monthEnd)) {
-                        calories += daily[current] ?: 0
+                        calories += daily[current] ?: 0.0
                         val macros = dailyMacros[current]
                         if (macros != null) {
                             protein += macros.first
@@ -225,8 +224,8 @@ internal object CalorieStats {
         val result = mutableListOf<DailyStat>()
         var current = start
         while (!current.isAfter(end)) {
-            val macros = dailyMacros[current] ?: Triple(0, 0, 0)
-            result.add(DailyStat(current, daily[current] ?: 0, macros.first, macros.second, macros.third))
+            val macros = dailyMacros[current] ?: Triple(0.0, 0.0, 0.0)
+            result.add(DailyStat(current, daily[current] ?: 0.0, macros.first, macros.second, macros.third))
             current = current.plusDays(1)
         }
         return result
@@ -234,7 +233,7 @@ internal object CalorieStats {
 }
 
 data class DashboardStats(
-    val averageCalories: Int = 0,
+    val averageCalories: Double = 0.0,
     val currentStreak: Int = 0,
     val daysLogged: Int = 0,
     val daysTotal: Int = 0,
@@ -243,23 +242,23 @@ data class DashboardStats(
 
 data class WeeklyStat(
     val weekStart: LocalDate,
-    val totalCalories: Int,
-    val totalProtein: Int = 0,
-    val totalFat: Int = 0,
-    val totalCarbs: Int = 0
+    val totalCalories: Double,
+    val totalProtein: Double = 0.0,
+    val totalFat: Double = 0.0,
+    val totalCarbs: Double = 0.0
 )
 
 data class DailyStat(
     val date: LocalDate,
-    val calories: Int,
-    val protein: Int = 0,
-    val fat: Int = 0,
-    val carbs: Int = 0
+    val calories: Double,
+    val protein: Double = 0.0,
+    val fat: Double = 0.0,
+    val carbs: Double = 0.0
 )
 
 data class DaySummary(
     val date: LocalDate,
-    val calories: Int,
+    val calories: Double,
     val goal: Int,
     val goalMet: Boolean
 )

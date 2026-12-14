@@ -54,7 +54,7 @@ fun CalorieHistoryScreen(onBack: () -> Unit, viewModel: CalorieHistoryViewModel)
                 item { EmptyHint(stringResource(R.string.calorie_period_empty)) }
             } else {
                 item {
-                    SummaryCard(stringResource(R.string.calorie_mean), stringResource(R.string.calories_short, stats.averageCalories),
+                    SummaryCard(stringResource(R.string.calorie_mean), stringResource(R.string.calories_short, stats.averageCalories.formatted()),
                         Icons.Outlined.LocalFireDepartment,
                         "${date.format(history.daily.first().date)} – ${date.format(history.daily.last().date)}")
                 }
@@ -84,7 +84,7 @@ fun CalorieHistoryScreen(onBack: () -> Unit, viewModel: CalorieHistoryViewModel)
                         stringResource(if (day.goalMet) R.string.goal_met else R.string.goal_missed),
                         tint = if (day.goalMet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(date.format(day.date), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.calories_format, day.calories, day.goal), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.calories_format, day.calories.formatted(), day.goal), style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
@@ -104,11 +104,11 @@ private fun EnergyChart(history: CalorieHistory) {
         Text(stringResource(R.string.goal_line, history.goal), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         HistoryBars(points.map { it.date }, points.map { it.calories }, history.period, selected,
-            history.goal, R.string.calories_short) { selected = it }
+            history.goal, points.map { stringResource(R.string.calories_short, it.calories.formatted()) }) { selected = it }
         HorizontalDivider()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(full.format(point.date), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.calories_short, point.calories), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.calories_short, point.calories.formatted()), style = MaterialTheme.typography.titleMedium)
         }
         MacroBreakdown(point.protein, point.fat, point.carbs)
     }
@@ -121,7 +121,7 @@ private fun GoalCalendar(days: List<DailyStat>, goal: Int) {
     Column(Modifier.fillMaxWidth().cardSurface().padding(PageInset), verticalArrangement = Arrangement.spacedBy(CardGap)) {
         Text(stringResource(R.string.goal_calendar), style = MaterialTheme.typography.titleMedium)
         HistoryCalendar(days.map { it.date }, days.map { CalorieStats.heatmapLevel(it.calories, goal) },
-            days.map { stringResource(R.string.calories_short, it.calories) }, palette)
+            days.map { stringResource(R.string.calories_short, it.calories.formatted()) }, palette)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf("<60%", "60–80%", "80–100%", ">100%").forEachIndexed { i, label ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

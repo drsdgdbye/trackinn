@@ -1,6 +1,6 @@
 package pro.drsdgdbye.trackinn.domain.calorie.model
 
-data class Nutrients(val calories: Int, val protein: Int, val fat: Int, val carbs: Int)
+data class Nutrients(val calories: Double, val protein: Double, val fat: Double, val carbs: Double)
 
 data class Ingredient(val product: Product?, val grams: Int)
 
@@ -21,11 +21,11 @@ data class Food(
     val ingredientGrams = if (ingredients.all { it.product?.unit == "GRAM" }) ingredients.sumOf { it.grams.toLong() } else null
     private val complete = ingredients.isNotEmpty() && ingredients.all { it.product != null && it.grams > 0 }
 
-    // Округляем только конечную порцию, а не каждый ингредиент по отдельности.
+    // Округление выполняется только при отображении.
     private fun calculate(grams: Int, weight: Int): Nutrients? {
         if (!complete) return null
-        fun amount(field: (Product) -> Int) =
-            (ingredients.sumOf { it.grams.toLong() * field(requireNotNull(it.product)) }.toDouble() * grams / weight / 100).toInt()
+        fun amount(field: (Product) -> Double) =
+            ingredients.sumOf { it.grams * field(requireNotNull(it.product)) } * grams / weight / 100
         return Nutrients(amount(Product::caloriesPer100), amount(Product::proteinPer100),
             amount(Product::fatPer100), amount(Product::carbsPer100))
     }

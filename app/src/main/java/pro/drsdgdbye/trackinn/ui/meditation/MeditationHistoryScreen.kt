@@ -106,7 +106,8 @@ private fun PracticeChart(points: List<PracticePoint>, period: StatsPeriod) {
     val point = points[selected.coerceIn(points.indices)]
     Column(Modifier.fillMaxWidth().cardSurface().padding(PageInset), verticalArrangement = Arrangement.spacedBy(CardGap)) {
         Text(stringResource(if (year) R.string.practice_months else R.string.practice_days), style = MaterialTheme.typography.titleMedium)
-        HistoryBars(points.map { it.date }, points.map { it.minutes }, period, selected, null, R.string.stat_minutes) { selected = it }
+        HistoryBars(points.map { it.date }, points.map { it.minutes.toDouble() }, period, selected, null,
+            points.map { duration(it.minutes) }) { selected = it }
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

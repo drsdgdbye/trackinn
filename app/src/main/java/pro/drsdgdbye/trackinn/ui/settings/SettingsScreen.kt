@@ -156,7 +156,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
             }
             SettingsGroup(R.string.settings_goals) {
                 GoalRow(Icons.Outlined.Restaurant, R.string.energy_goal, "settings.daily.goal",
-                    settings.caloriesDailyGoal.toString(), stringResource(R.string.calories_short, settings.caloriesDailyGoal),
+                    settings.caloriesDailyGoal.toString(), stringResource(R.string.calories_short, settings.caloriesDailyGoal.toString()),
                     KeyboardType.Number, { it.toIntOrNull()?.let { n -> n > 0 } == true }) {
                     scope.launch { settingsViewModel.setCaloriesDailyGoal(it.toInt()) }
                 }

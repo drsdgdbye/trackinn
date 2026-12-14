@@ -149,7 +149,7 @@ fun ProductEditorScreen(productId: Long, initialName: String, action: Int?, onBa
                 val next = ProductField.entries.getOrNull(field.ordinal + 1)
                 OutlinedTextField(value, update, modifier.focusRequester(fields.getValue(field)).testTag("product.editor.${field.name.lowercase()}"),
                     label = { Text(stringResource(label), style = MaterialTheme.typography.bodySmall) }, singleLine = true, isError = error == field,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = if (next != null) ImeAction.Next else ImeAction.Done),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (next != null) ImeAction.Next else ImeAction.Done),
                     keyboardActions = KeyboardActions(onNext = { next?.let { fields.getValue(it).requestFocus() } }, onDone = { focus.clearFocus() }))
             }
             NumberField(ProductField.CALORIES, R.string.energy_kcal, form.calories, Modifier.fillMaxWidth()) { viewModel.edit(form.copy(calories = it)) }

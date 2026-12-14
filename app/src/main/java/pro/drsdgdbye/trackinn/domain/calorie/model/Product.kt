@@ -5,9 +5,9 @@ data class Product(
     val name: String,
     val category: String? = null,
     val unit: String = "GRAM",
-    val caloriesPer100: Int,
-    val proteinPer100: Int,
-    val fatPer100: Int,
-    val carbsPer100: Int,
+    val caloriesPer100: Double,
+    val proteinPer100: Double,
+    val fatPer100: Double,
+    val carbsPer100: Double,
     val lastModified: Long = System.currentTimeMillis()
 )
