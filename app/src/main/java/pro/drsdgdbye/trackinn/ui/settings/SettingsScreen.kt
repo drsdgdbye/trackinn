@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -56,14 +57,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.settings.ThemeMode
-import pro.drsdgdbye.trackinn.data.export.ExportImportManager
+import pro.drsdgdbye.trackinn.domain.settings.model.AppSettings
+import pro.drsdgdbye.trackinn.domain.settings.model.ColorSettingKey
+import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 
 private val colorPalette = listOf(
     Color(0xFFF44336), Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF673AB7),
@@ -78,10 +79,9 @@ private val colorPalette = listOf(
 fun SettingsScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val settingsViewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
-    val settings = settingsViewModel.settingsRepository
     val scope = rememberCoroutineScope()
-    val exportImportManager = remember { ExportImportManager(context) }
 
+    val settings by settingsViewModel.settings.collectAsState(initial = AppSettings())
     val pendingDisableModule by settingsViewModel.pendingDisableModule.collectAsState()
     val showDisableConfirmDialog by settingsViewModel.showDisableConfirmDialog.collectAsState()
     val wipeFailed by settingsViewModel.wipeFailed.collectAsState()
@@ -112,7 +112,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                 val json = inputStream?.bufferedReader()?.use { reader -> reader.readText() }
                 if (json != null) {
                     scope.launch {
-                        val result = exportImportManager.importFromJson(json)
+                        val result = settingsViewModel.importFromJson(json)
                         if (result.isSuccess) {
                             Toast.makeText(context, strImportDone, Toast.LENGTH_SHORT).show()
                         } else {
@@ -135,7 +135,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                 val json = inputStream?.bufferedReader()?.use { reader -> reader.readText() }
                 if (json != null) {
                     scope.launch {
-                        val result = exportImportManager.importProductsFromJson(json)
+                        val result = settingsViewModel.importProductsFromJson(json)
                         if (result.isSuccess) {
                             Toast.makeText(context, String.format(strImportProductsDone, result.getOrNull()), Toast.LENGTH_SHORT).show()
                         } else {
@@ -149,26 +149,26 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         }
     }
 
-    val moduleTodo by settings.moduleTodo.collectAsState(initial = true)
-    val moduleCalories by settings.moduleCalories.collectAsState(initial = true)
-    val moduleMeditation by settings.moduleMeditation.collectAsState(initial = true)
-    val moduleWeight by settings.moduleWeight.collectAsState(initial = true)
-    val theme by settings.theme.collectAsState(initial = ThemeMode.SYSTEM)
-    val language by settings.language.collectAsState(initial = null)
-    val caloriesDailyGoal by settings.caloriesDailyGoal.collectAsState(initial = 2000)
-    val weightTarget by settings.weightTarget.collectAsState(initial = 0f)
-    val weightWeighInDay by settings.weightWeighInDay.collectAsState(initial = java.util.Calendar.SUNDAY)
+    val moduleTodo = settings.moduleTodo
+    val moduleCalories = settings.moduleCalories
+    val moduleMeditation = settings.moduleMeditation
+    val moduleWeight = settings.moduleWeight
+    val theme = settings.theme
+    val language = settings.language
+    val caloriesDailyGoal = settings.caloriesDailyGoal
+    val weightTarget = settings.weightTarget
+    val weightWeighInDay = settings.weightWeighInDay
 
-    val completedTaskColor by settings.completedTaskColor.collectAsState(initial = "#9E9E9E")
-    val deadlineSafeColor by settings.deadlineSafeColor.collectAsState(initial = null)
-    val deadlineWarningColor by settings.deadlineWarningColor.collectAsState(initial = "#FFC107")
-    val deadlineDangerColor by settings.deadlineDangerColor.collectAsState(initial = "#F44336")
-    val progressBarColor by settings.progressBarColor.collectAsState(initial = "#4CAF50")
-    val approachingGoalColor by settings.approachingGoalColor.collectAsState(initial = "#FF9800")
-    val exceedingGoalColor by settings.exceedingGoalColor.collectAsState(initial = "#F44336")
+    val completedTaskColor = settings.completedTaskColor
+    val deadlineSafeColor = settings.deadlineSafeColor
+    val deadlineWarningColor = settings.deadlineWarningColor
+    val deadlineDangerColor = settings.deadlineDangerColor
+    val progressBarColor = settings.progressBarColor
+    val approachingGoalColor = settings.approachingGoalColor
+    val exceedingGoalColor = settings.exceedingGoalColor
 
     var showColorPicker by remember { mutableStateOf(false) }
-    var colorPickerTarget by remember { mutableStateOf<androidx.datastore.preferences.core.Preferences.Key<String>?>(null) }
+    var colorPickerTarget by remember { mutableStateOf<ColorSettingKey?>(null) }
 
     Scaffold(
         topBar = {
@@ -209,56 +209,56 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
             Spacer(modifier = Modifier.height(16.dp))
             SectionTitle(stringResource(R.string.settings_general))
 
-            ThemeDropdown(theme) { scope.launch { settings.setTheme(it) } }
+            ThemeDropdown(theme) { scope.launch { settingsViewModel.setTheme(it) } }
             LanguageDropdown(language) { lang ->
-                scope.launch { settings.setLanguage(lang) }
+                scope.launch { settingsViewModel.setLanguage(lang) }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             SectionTitle(stringResource(R.string.settings_todo))
             ColorSetting(stringResource(R.string.color_completed), completedTaskColor, "settings.color.done") {
-                colorPickerTarget = pro.drsdgdbye.trackinn.data.settings.SettingsKeys.COMPLETED_TASK_COLOR
+                colorPickerTarget = ColorSettingKey.COMPLETED_TASK_COLOR
                 showColorPicker = true
             }
             ColorSetting(stringResource(R.string.color_no_deadline), deadlineSafeColor, "settings.color.deadline.safe", defaultColor = MaterialTheme.colorScheme.onSurface) {
-                colorPickerTarget = pro.drsdgdbye.trackinn.data.settings.SettingsKeys.DEADLINE_SAFE_COLOR
+                colorPickerTarget = ColorSettingKey.DEADLINE_SAFE_COLOR
                 showColorPicker = true
             }
             ColorSetting(stringResource(R.string.color_deadline_start), deadlineWarningColor, "settings.color.deadline.warning") {
-                colorPickerTarget = pro.drsdgdbye.trackinn.data.settings.SettingsKeys.DEADLINE_WARNING_COLOR
+                colorPickerTarget = ColorSettingKey.DEADLINE_WARNING_COLOR
                 showColorPicker = true
             }
             ColorSetting(stringResource(R.string.color_deadline_critical), deadlineDangerColor, "settings.color.deadline.danger") {
-                colorPickerTarget = pro.drsdgdbye.trackinn.data.settings.SettingsKeys.DEADLINE_DANGER_COLOR
+                colorPickerTarget = ColorSettingKey.DEADLINE_DANGER_COLOR
                 showColorPicker = true
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             SectionTitle(stringResource(R.string.settings_calories))
             NumberSetting(stringResource(R.string.daily_goal), caloriesDailyGoal, "settings.daily.goal") {
-                scope.launch { settings.setCaloriesDailyGoal(it) }
+                scope.launch { settingsViewModel.setCaloriesDailyGoal(it) }
             }
             ColorSetting(stringResource(R.string.color_progress), progressBarColor, "settings.color.progress") {
-                colorPickerTarget = pro.drsdgdbye.trackinn.data.settings.SettingsKeys.PROGRESS_BAR_COLOR
+                colorPickerTarget = ColorSettingKey.PROGRESS_BAR_COLOR
                 showColorPicker = true
             }
             ColorSetting(stringResource(R.string.color_approaching), approachingGoalColor, "settings.color.near") {
-                colorPickerTarget = pro.drsdgdbye.trackinn.data.settings.SettingsKeys.APPROACHING_GOAL_COLOR
+                colorPickerTarget = ColorSettingKey.APPROACHING_GOAL_COLOR
                 showColorPicker = true
             }
             ColorSetting(stringResource(R.string.color_exceeding), exceedingGoalColor, "settings.color.exceed") {
-                colorPickerTarget = pro.drsdgdbye.trackinn.data.settings.SettingsKeys.EXCEEDING_GOAL_COLOR
+                colorPickerTarget = ColorSettingKey.EXCEEDING_GOAL_COLOR
                 showColorPicker = true
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             SectionTitle(stringResource(R.string.settings_weight))
             DecimalNumberSetting(stringResource(R.string.weight_target), weightTarget, "settings.weight.target") {
-                scope.launch { settings.setWeightTarget(it) }
+                scope.launch { settingsViewModel.setWeightTarget(it) }
             }
             DayDropdown(
                 selectedDay = weightWeighInDay,
-                onDaySelected = { scope.launch { settings.setWeightWeighInDay(it) } }
+                onDaySelected = { scope.launch { settingsViewModel.setWeightWeighInDay(it) } }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -270,7 +270,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     .clickable {
                     scope.launch {
                         try {
-                            val json = exportImportManager.exportToJson()
+                            val json = settingsViewModel.exportToJson()
                             val fileName = "trackinn_export_${System.currentTimeMillis()}.json"
                             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -317,7 +317,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         ColorPickerDialog(
             onDismiss = { showColorPicker = false },
             onColorSelected = { color ->
-                scope.launch { settings.setColor(colorPickerTarget!!, color) }
+                colorPickerTarget?.let { key -> scope.launch { settingsViewModel.setColor(key, color) } }
                 showColorPicker = false
             }
         )
@@ -402,7 +402,7 @@ private fun ThemeDropdown(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .testTag("settings.theme")
+                .testTag("settingsViewModel.theme")
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.theme_system)) }, onClick = { onSelect(ThemeMode.SYSTEM); expanded = false })
@@ -430,7 +430,7 @@ private fun LanguageDropdown(current: String?, onSelect: (String?) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .testTag("settings.language")
+                .testTag("settingsViewModel.language")
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.language_system)) }, onClick = { onSelect(null); expanded = false })

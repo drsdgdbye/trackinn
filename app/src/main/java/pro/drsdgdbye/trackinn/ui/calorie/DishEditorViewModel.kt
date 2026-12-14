@@ -14,14 +14,21 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishEntity
-import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishIngredientEntity
-import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.CompositeDishRepository
-import pro.drsdgdbye.trackinn.data.repository.NutrientCalculation
-import pro.drsdgdbye.trackinn.data.repository.Nutrients
-import pro.drsdgdbye.trackinn.data.repository.ProductRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.CompositeDish
+import pro.drsdgdbye.trackinn.domain.calorie.model.CompositeDishIngredient
+import pro.drsdgdbye.trackinn.domain.calorie.model.NutrientCalculation
+import pro.drsdgdbye.trackinn.domain.calorie.model.Nutrients
+import pro.drsdgdbye.trackinn.domain.calorie.model.Product
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.CreateProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteDishUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.DishSaveResult
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetDishIngredientsUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetDishUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveProductsUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.SaveDishUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 
 data class IngredientRow(
     val id: Long = 0,
@@ -40,8 +47,14 @@ private data class DishSnapshot(
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class DishEditorViewModel(
-    private val dishRepository: CompositeDishRepository,
-    private val productRepository: ProductRepository
+    private val getDish: GetDishUseCase,
+    private val saveDishUseCase: SaveDishUseCase,
+    private val deleteDishUseCase: DeleteDishUseCase,
+    private val getDishIngredients: GetDishIngredientsUseCase,
+    searchProducts: SearchProductsUseCase,
+    private val observeProducts: ObserveProductsUseCase,
+    private val getProduct: GetProductUseCase,
+    private val createProduct: CreateProductUseCase
 ) : ViewModel() {
 
     val dishName = MutableStateFlow("")
@@ -53,15 +66,15 @@ class DishEditorViewModel(
 
     private val productSearchQuery = MutableStateFlow("")
 
-    val productSearchResults: StateFlow<List<ProductEntity>> = productSearchQuery
+    val productSearchResults: StateFlow<List<Product>> = productSearchQuery
         .debounce(300)
         .flatMapLatest { query ->
             if (query.isBlank()) flowOf(emptyList())
-            else productRepository.search(query)
+            else searchProducts(query)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val allProducts = MutableStateFlow<List<ProductEntity>>(emptyList())
+    val allProducts = MutableStateFlow<List<Product>>(emptyList())
 
     private var initialSnapshot: DishSnapshot? = null
 
@@ -114,7 +127,7 @@ class DishEditorViewModel(
 
     private fun loadAllProducts() {
         viewModelScope.launch {
-            productRepository.getAll().collect { allProducts.value = it }
+            observeProducts().collect { allProducts.value = it }
         }
     }
 
@@ -129,11 +142,11 @@ class DishEditorViewModel(
             return
         }
         viewModelScope.launch {
-            val dish = dishRepository.getById(dishId) ?: return@launch
-            val ingredientEntities = dishRepository.getIngredientsList(dishId)
+            val dish = getDish(dishId) ?: return@launch
+            val ingredientEntities = getDishIngredients(dishId)
             val productIds = ingredientEntities.map { it.productId }.filterNotNull().distinct()
             val productMap = productIds.associateWith { id ->
-                productRepository.getById(id)
+                getProduct(id)
             }
             dishName.value = dish.name
             dishType.value = dish.dishType
@@ -152,7 +165,7 @@ class DishEditorViewModel(
         }
     }
 
-    fun addIngredient(product: ProductEntity) {
+    fun addIngredient(product: Product) {
         val current = ingredients.value.toMutableList()
         val position = current.size
         current.add(
@@ -169,8 +182,8 @@ class DishEditorViewModel(
 
     fun createProductAndAdd(name: String, calories: Int, protein: Int, fat: Int, carbs: Int) {
         viewModelScope.launch {
-            val id = productRepository.create(
-                ProductEntity(
+            val id = createProduct(
+                Product(
                     name = name,
                     unit = "GRAM",
                     caloriesPer100 = calories,
@@ -180,7 +193,7 @@ class DishEditorViewModel(
                 )
             )
             addIngredient(
-                ProductEntity(
+                Product(
                     id = id,
                     name = name,
                     unit = "GRAM",
@@ -212,78 +225,32 @@ class DishEditorViewModel(
         }
     }
 
-    fun saveDish(onSuccess: (Long) -> Unit) {
-        viewModelScope.launch {
-            val name = dishName.value.trim()
-            if (name.isBlank()) return@launch
-            val weight = cookedWeight.value.toIntOrNull() ?: return@launch
-            if (weight <= 0) return@launch
-            if (ingredients.value.isEmpty()) return@launch
+    fun saveDish(onSuccess: (Long) -> Unit) = persistDish(0, onSuccess)
 
-            val existingByName = dishRepository.getByName(name)
-            if (existingByName != null) {
-                dishNameError.value = true
-                return@launch
-            }
-            val dish = CompositeDishEntity(
-                id = 0,
-                name = name,
-                dishType = dishType.value,
-                cookedWeightGrams = weight
-            )
-            val ingredientEntities = ingredients.value.mapIndexed { index, row ->
-                CompositeDishIngredientEntity(
-                    id = row.id,
-                    dishId = 0,
-                    productId = row.productId,
-                    quantity = row.quantity,
-                    position = index
-                )
-            }
-            val dishId = dishRepository.create(dish, ingredientEntities)
-            markSaved()
-            onSuccess(dishId)
+    fun updateDish(dishId: Long, onSuccess: () -> Unit) = persistDish(dishId) { onSuccess() }
+
+    private fun persistDish(dishId: Long, onSuccess: (Long) -> Unit) {
+        val weight = cookedWeight.value.toIntOrNull() ?: return
+        val dish = CompositeDish(dishId, dishName.value.trim(), dishType.value, weight)
+        val rows = ingredients.value.mapIndexed { index, row ->
+            CompositeDishIngredient(row.id, dishId, row.productId, row.quantity, index)
         }
-    }
-
-    fun updateDish(dishId: Long, onSuccess: () -> Unit) {
         viewModelScope.launch {
-            val name = dishName.value.trim()
-            if (name.isBlank()) return@launch
-            val weight = cookedWeight.value.toIntOrNull() ?: return@launch
-            if (weight <= 0) return@launch
-
-            val existingByName = dishRepository.getByName(name)
-            if (existingByName != null && existingByName.id != dishId) {
-                dishNameError.value = true
-                return@launch
+            when (val result = saveDishUseCase(dish, rows)) {
+                DishSaveResult.Invalid -> return@launch
+                DishSaveResult.DuplicateName -> dishNameError.value = true
+                is DishSaveResult.Saved -> {
+                    markSaved()
+                    onSuccess(result.id)
+                }
             }
-
-            val dish = CompositeDishEntity(
-                id = dishId,
-                name = name,
-                dishType = dishType.value,
-                cookedWeightGrams = weight
-            )
-            val ingredientEntities = ingredients.value.mapIndexed { index, row ->
-                CompositeDishIngredientEntity(
-                    id = row.id,
-                    dishId = dishId,
-                    productId = row.productId,
-                    quantity = row.quantity,
-                    position = index
-                )
-            }
-            dishRepository.update(dish, ingredientEntities)
-            markSaved()
-            onSuccess()
         }
     }
 
     fun deleteDish(dishId: Long, onSuccess: () -> Unit) {
         viewModelScope.launch {
-            val dish = dishRepository.getById(dishId) ?: return@launch
-            dishRepository.delete(dish)
+            val dish = getDish(dishId) ?: return@launch
+            deleteDishUseCase(dish)
             onSuccess()
         }
     }
@@ -292,7 +259,16 @@ class DishEditorViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                DishEditorViewModel(container.compositeDishRepository, container.productRepository)
+                DishEditorViewModel(
+                    container.getDish,
+                    container.saveDish,
+                    container.deleteDish,
+                    container.getDishIngredients,
+                    container.searchProducts,
+                    container.observeProducts,
+                    container.getProduct,
+                    container.createProduct
+                )
             }
         }
     }

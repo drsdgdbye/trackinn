@@ -1,6 +1,5 @@
 package pro.drsdgdbye.trackinn
 
-import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -54,9 +53,7 @@ class MigrationTest {
             db.execSQL("INSERT INTO daily_goals (date, caloriesGoal) VALUES (1750000000000, 2000)")
         }
 
-        val roomDb = Room.databaseBuilder(context, TrackinnDatabase::class.java, TEST_DB)
-            .addMigrations(TrackinnDatabase.MIGRATION_1_2, TrackinnDatabase.MIGRATION_2_3, TrackinnDatabase.MIGRATION_3_4)
-            .build()
+        val roomDb = TrackinnDatabase.open(context, TEST_DB)
 
         val products = runBlocking { roomDb.productDao().getAll().first() }
         assertEquals(1, products.size)
@@ -100,9 +97,7 @@ class MigrationTest {
             db.execSQL("INSERT INTO composite_dish_ingredients (dishId, productId, quantity, position) VALUES (1, 1, 200, 0)")
         }
 
-        val roomDb = Room.databaseBuilder(context, TrackinnDatabase::class.java, TEST_DB)
-            .addMigrations(TrackinnDatabase.MIGRATION_1_2, TrackinnDatabase.MIGRATION_2_3, TrackinnDatabase.MIGRATION_3_4)
-            .build()
+        val roomDb = TrackinnDatabase.open(context, TEST_DB)
 
         val product = runBlocking { roomDb.productDao().getById(1) }!!
         val dish = runBlocking { roomDb.compositeDishDao().getById(1) }!!
@@ -146,9 +141,8 @@ class MigrationTest {
             )
         }
 
-        val roomDb = Room.databaseBuilder(context, TrackinnDatabase::class.java, TEST_DB)
-            .addMigrations(TrackinnDatabase.MIGRATION_4_5)
-            .build()
+        val roomDb = TrackinnDatabase.open(context, TEST_DB)
+        assertEquals(0, runBlocking { roomDb.weightEntryDao().getCount() })
 
         val items = runBlocking {
             val meals = roomDb.mealDao().getAll().first()
@@ -166,7 +160,7 @@ class MigrationTest {
         roomDb.close()
     }
 
-    private fun createDatabaseV4(): SupportSQLiteDatabase {
+    private fun createDatabaseV1(): SupportSQLiteDatabase {
         val openHelper: SupportSQLiteOpenHelper = FrameworkSQLiteOpenHelperFactory().create(
             SupportSQLiteOpenHelper.Configuration.builder(context)
                 .name(TEST_DB)

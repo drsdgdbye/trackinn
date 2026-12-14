@@ -34,7 +34,6 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProdu
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
-import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import com.patrykandpatrick.vico.compose.cartesian.decoration.Decoration
 import com.patrykandpatrick.vico.compose.cartesian.decoration.HorizontalLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
@@ -45,13 +44,14 @@ import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
-import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.WeightEntryEntity
+import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
+import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.domain.weight.model.WeightEntry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +113,7 @@ fun WeightHistoryScreen(
 
 @Composable
 private fun WeightLineChart(
-    entries: List<WeightEntryEntity>,
+    entries: List<WeightEntry>,
     targetWeight: Double
 ) {
     val zone = ZoneId.systemDefault()

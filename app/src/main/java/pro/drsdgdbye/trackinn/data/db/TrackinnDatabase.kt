@@ -133,17 +133,14 @@ abstract class TrackinnDatabase : RoomDatabase() {
             }
         }
 
+        internal fun open(context: Context, name: String): TrackinnDatabase =
+            Room.databaseBuilder(context.applicationContext, TrackinnDatabase::class.java, name)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .build()
+
         fun getInstance(context: Context): TrackinnDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    TrackinnDatabase::class.java,
-                    "trackinn.db"
-                )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
-                    .build()
-                INSTANCE = instance
-                instance
+                INSTANCE ?: open(context, "trackinn.db").also { INSTANCE = it }
             }
         }
     }

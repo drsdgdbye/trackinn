@@ -9,56 +9,26 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.MealRepository
-import pro.drsdgdbye.trackinn.data.settings.SettingsRepository
-import pro.drsdgdbye.trackinn.ui.stats.StatsPeriod
-import java.time.LocalDate
-import java.time.ZoneId
-
-data class DashboardStats(
-    val averageCalories: Int = 0,
-    val currentStreak: Int = 0,
-    val daysLogged: Int = 0,
-    val daysTotal: Int = 0,
-    val validDaysPercent: Int = 0
-)
-
-data class WeeklyStat(
-    val weekStart: LocalDate,
-    val totalCalories: Int,
-    val totalProtein: Int = 0,
-    val totalFat: Int = 0,
-    val totalCarbs: Int = 0
-)
-
-data class DailyStat(
-    val date: LocalDate,
-    val calories: Int,
-    val protein: Int = 0,
-    val fat: Int = 0,
-    val carbs: Int = 0
-)
-
-data class DaySummary(
-    val date: LocalDate,
-    val calories: Int,
-    val goal: Int,
-    val goalMet: Boolean
-)
-
-private data class DashboardTriple(
-    val dashboard: DashboardStats,
-    val weekly: List<WeeklyStat>,
-    val daily: List<DailyStat>
-)
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.DailyStat
+import pro.drsdgdbye.trackinn.domain.calorie.model.DashboardStats
+import pro.drsdgdbye.trackinn.domain.calorie.model.DaySummary
+import pro.drsdgdbye.trackinn.domain.calorie.model.WeeklyStat
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.CalculateCalorieHistoryUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveMealHistoryUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
+import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
 
 class CalorieHistoryViewModel(
-    private val mealRepository: MealRepository,
-    private val settingsRepository: SettingsRepository
+    calculateHistory: CalculateCalorieHistoryUseCase,
+    observeMealHistory: ObserveMealHistoryUseCase,
+    observeSettings: ObserveSettingsUseCase
 ) : ViewModel() {
+    private val settings = observeSettings()
 
     private val _selectedPeriod = MutableStateFlow(StatsPeriod.MONTH)
     val selectedPeriod: StateFlow<StatsPeriod> = _selectedPeriod.asStateFlow()
@@ -78,43 +48,23 @@ class CalorieHistoryViewModel(
     private val _filteredDays = MutableStateFlow<List<DaySummary>>(emptyList())
     val filteredDays: StateFlow<List<DaySummary>> = _filteredDays.asStateFlow()
 
-    val caloriesDailyGoal: StateFlow<Int> = settingsRepository.caloriesDailyGoal
+    val caloriesDailyGoal: StateFlow<Int> = settings.map { it.caloriesDailyGoal }.distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2000)
 
     init {
         viewModelScope.launch {
             combine(
-                mealRepository.getAllItemsWithDate(),
-                settingsRepository.caloriesDailyGoal,
+                observeMealHistory(),
+                caloriesDailyGoal,
                 _selectedPeriod,
                 _dateFilter
             ) { items, goal, period, (filterStart, filterEnd) ->
-                val now = LocalDate.now()
-                val zone = ZoneId.systemDefault()
-                val filteredItems = if (filterStart != null && filterEnd != null) {
-                    CalorieStats.filterByEpochRange(items, filterStart, filterEnd, zone)
-                } else {
-                    items
-                }
-                val dashboard = CalorieStats.computeDashboardStats(items, now, period, zone, goal)
-                val weekly = CalorieStats.computeWeeklyStats(items, now, period, zone)
-                val daily = CalorieStats.computeDailyStats(items, now, period, zone)
-                val days = CalorieStats.dailyCaloriesMap(filteredItems, zone)
-                    .map { (date, calories) ->
-                        DaySummary(
-                            date = date,
-                            calories = calories,
-                            goal = goal,
-                            goalMet = CalorieStats.isValidDay(calories, goal)
-                        )
-                    }
-                    .sortedByDescending { it.date }
-                DashboardTriple(dashboard, weekly, daily) to days
-            }.collect { (triple, days) ->
-                _dashboardStats.value = triple.dashboard
-                _weeklyStats.value = triple.weekly
-                _dailyStats.value = triple.daily
-                _filteredDays.value = days
+                calculateHistory(items, goal, period, filterStart, filterEnd)
+            }.collect { history ->
+                _dashboardStats.value = history.dashboard
+                _weeklyStats.value = history.weekly
+                _dailyStats.value = history.daily
+                _filteredDays.value = history.days
             }
         }
     }
@@ -131,7 +81,11 @@ class CalorieHistoryViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                CalorieHistoryViewModel(container.mealRepository, container.settingsRepository)
+                CalorieHistoryViewModel(
+                    container.calculateCalorieHistory,
+                    container.observeMealHistory,
+                    container.observeSettings
+                )
             }
         }
     }

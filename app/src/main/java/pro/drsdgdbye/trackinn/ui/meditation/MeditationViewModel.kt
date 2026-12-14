@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,18 +19,22 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.MeditationSessionEntity
-import pro.drsdgdbye.trackinn.data.db.entity.SavedTimerEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.SavedTimerRepository
-import pro.drsdgdbye.trackinn.ui.stats.StatsPeriod
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.meditation.model.DailyStat
+import pro.drsdgdbye.trackinn.domain.meditation.model.DashboardStats
+import pro.drsdgdbye.trackinn.domain.meditation.model.MeditationSession
+import pro.drsdgdbye.trackinn.domain.meditation.model.MeditationStats
+import pro.drsdgdbye.trackinn.domain.meditation.model.SavedTimer
+import pro.drsdgdbye.trackinn.domain.meditation.model.WeeklyStat
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.CreateTimerUseCase
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.DeleteTimerUseCase
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.GetTimerUseCase
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.ObserveSessionsUseCase
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.ObserveTimersUseCase
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.RecordSessionUseCase
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.ReorderTimersUseCase
+import pro.drsdgdbye.trackinn.domain.meditation.usecase.UpdateTimerUseCase
+import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
 
 enum class TimerState { IDLE, PREP, RUNNING, PAUSED, COMPLETED }
 
@@ -38,33 +44,23 @@ data class TimerUiState(
     val totalSeconds: Int = 0,
     val prepRemaining: Int = 0,
     val currentCheckpointIndex: Int = -1,
-    val timer: SavedTimerEntity? = null
-)
-
-data class DashboardStats(
-    val totalSessions: Int = 0,
-    val totalMinutes: Int = 0,
-    val currentStreak: Int = 0,
-    val completionRate: Int = 0
-)
-
-data class WeeklyStat(
-    val weekStart: LocalDate,
-    val totalMinutes: Int
-)
-
-data class DailyStat(
-    val date: LocalDate,
-    val totalMinutes: Int
+    val timer: SavedTimer? = null
 )
 
 class MeditationViewModel(
     private val application: Application,
-    private val repository: SavedTimerRepository
+    observeTimers: ObserveTimersUseCase,
+    private val getTimer: GetTimerUseCase,
+    private val createTimerUseCase: CreateTimerUseCase,
+    private val updateTimerUseCase: UpdateTimerUseCase,
+    private val deleteTimerUseCase: DeleteTimerUseCase,
+    observeSessions: ObserveSessionsUseCase,
+    private val recordSession: RecordSessionUseCase,
+    private val reorderTimers: ReorderTimersUseCase
 ) : ViewModel() {
 
-    val timers = MutableStateFlow<List<SavedTimerEntity>>(emptyList())
-    val sessions = MutableStateFlow<List<MeditationSessionEntity>>(emptyList())
+    val timers = MutableStateFlow<List<SavedTimer>>(emptyList())
+    val sessions = MutableStateFlow<List<MeditationSession>>(emptyList())
     private val _uiState = MutableStateFlow(TimerUiState())
     val uiState: StateFlow<TimerUiState> = _uiState.asStateFlow()
 
@@ -73,7 +69,7 @@ class MeditationViewModel(
     val dashboardStats = MutableStateFlow(DashboardStats())
     val weeklyStats = MutableStateFlow<List<WeeklyStat>>(emptyList())
     val dailyStats = MutableStateFlow<List<DailyStat>>(emptyList())
-    val filteredSessions = MutableStateFlow<List<MeditationSessionEntity>>(emptyList())
+    val filteredSessions = MutableStateFlow<List<MeditationSession>>(emptyList())
 
     private val _soundsReady = MutableStateFlow(false)
     val soundsReady: StateFlow<Boolean> = _soundsReady.asStateFlow()
@@ -86,16 +82,10 @@ class MeditationViewModel(
 
     init {
         viewModelScope.launch {
-            repository.getAllTimers().collect { timerList ->
-                val migrated = mutableListOf<SavedTimerEntity>()
-                for (timer in timerList) {
-                    migrated.add(migrateTimerIfNeeded(timer))
-                }
-                timers.value = migrated
-            }
+            observeTimers().collect { timers.value = it }
         }
         viewModelScope.launch {
-            repository.getAllSessions().collect { sessions.value = it }
+            observeSessions().collect { sessions.value = it }
         }
         viewModelScope.launch {
             combine(sessions, selectedPeriod, dateFilter) { allSessions, period, (filterStart, filterEnd) ->
@@ -119,30 +109,6 @@ class MeditationViewModel(
             }
         }
         initSounds()
-    }
-
-    private val soundMigrationMap = mapOf(
-        "plink" to "meditation_start",
-        "bell" to "meditation_end",
-        "chime" to "meditation_checkpoint",
-        "gong" to "meditation_checkpoint",
-        "drop" to "meditation_checkpoint"
-    )
-
-    private suspend fun migrateTimerIfNeeded(timer: SavedTimerEntity): SavedTimerEntity {
-        var updated = timer
-        val newStartSound = soundMigrationMap[timer.startSound] ?: timer.startSound
-        val newEndSound = soundMigrationMap[timer.endSound] ?: timer.endSound
-        val newCheckpointSound = soundMigrationMap[timer.checkpointSound] ?: timer.checkpointSound
-        if (newStartSound != timer.startSound || newEndSound != timer.endSound || newCheckpointSound != timer.checkpointSound) {
-            updated = timer.copy(
-                startSound = newStartSound,
-                endSound = newEndSound,
-                checkpointSound = newCheckpointSound
-            )
-            repository.updateTimer(updated)
-        }
-        return updated
     }
 
     fun setPeriod(period: StatsPeriod) {
@@ -174,18 +140,19 @@ class MeditationViewModel(
 
     fun startTimerById(id: Long) {
         viewModelScope.launch {
-            val timer = repository.getTimerById(id)
+            val timer = getTimer(id)
             if (timer != null) {
                 startTimer(timer)
             }
         }
     }
 
-    fun startTimer(timer: SavedTimerEntity) {
+    fun startTimer(timer: SavedTimer) {
         _uiState.value = TimerUiState(
             state = TimerState.PREP,
             prepRemaining = timer.prepSeconds,
-            totalSeconds = timer.totalMinutes * 60,
+            remainingSeconds = timer.totalSeconds,
+            totalSeconds = timer.totalSeconds,
             timer = timer
         )
         sessionStartTime = System.currentTimeMillis()
@@ -197,16 +164,12 @@ class MeditationViewModel(
                     delay(1000)
                 }
             }
-            // Wait for sounds to be ready before playing start sound
             if (!_soundsReady.value) {
                 soundsReady.filter { it }.first()
             }
             playSound(timer.startSound)
-            val totalSeconds = timer.totalMinutes * 60
-            val checkpoints = timer.checkpointMinutes
-                .split(",")
-                .mapNotNull { it.trim().toIntOrNull() }
-                .sorted()
+            val totalSeconds = timer.totalSeconds
+            val checkpoints = timer.checkpoints
             var checkpointIdx = 0
             _uiState.value = _uiState.value.copy(
                 state = TimerState.RUNNING,
@@ -214,14 +177,7 @@ class MeditationViewModel(
                 currentCheckpointIndex = -1
             )
             for (i in totalSeconds downTo 1) {
-                val state = _uiState.value.state
-                if (state != TimerState.RUNNING) {
-                    if (state == TimerState.PAUSED) {
-                        delay(100)
-                        continue
-                    }
-                    return@launch
-                }
+                if (_uiState.first { it.state != TimerState.PAUSED }.state != TimerState.RUNNING) return@launch
                 _uiState.value = _uiState.value.copy(remainingSeconds = i)
                 val elapsedMinutes = (totalSeconds - i) / 60
                 if (checkpointIdx < checkpoints.size && elapsedMinutes >= checkpoints[checkpointIdx]) {
@@ -231,8 +187,9 @@ class MeditationViewModel(
                 }
                 delay(1000)
             }
+            if (_uiState.first { it.state != TimerState.PAUSED }.state != TimerState.RUNNING) return@launch
             playSound(timer.endSound)
-            _uiState.value = _uiState.value.copy(state = TimerState.COMPLETED)
+            _uiState.value = _uiState.value.copy(state = TimerState.COMPLETED, remainingSeconds = 0)
             saveSession(completed = true)
         }
     }
@@ -255,43 +212,36 @@ class MeditationViewModel(
         _uiState.value = TimerUiState()
     }
 
-    fun createTimer(timer: SavedTimerEntity) {
+    fun createTimer(timer: SavedTimer) {
         viewModelScope.launch {
-            repository.createTimer(timer)
+            createTimerUseCase(timer)
         }
     }
 
-    fun updateTimer(timer: SavedTimerEntity) {
+    fun updateTimer(timer: SavedTimer) {
         viewModelScope.launch {
-            repository.updateTimer(timer)
+            updateTimerUseCase(timer)
         }
     }
 
-    fun deleteTimer(timer: SavedTimerEntity) {
+    fun deleteTimer(timer: SavedTimer) {
         viewModelScope.launch {
-            repository.deleteTimer(timer)
+            deleteTimerUseCase(timer)
         }
     }
 
-    fun updatePositions(timerList: List<SavedTimerEntity>) {
+    fun updatePositions(timerList: List<SavedTimer>) {
         viewModelScope.launch {
-            repository.updatePositions(timerList)
+            reorderTimers(timerList)
         }
     }
 
     private fun saveSession(completed: Boolean) {
         val state = _uiState.value
         val timer = state.timer ?: return
-        val elapsedSeconds = timer.totalMinutes * 60 - state.remainingSeconds
+        val startedAt = sessionStartTime
         viewModelScope.launch {
-            repository.createSession(
-                MeditationSessionEntity(
-                    startedAt = sessionStartTime,
-                    durationMinutes = elapsedSeconds / 60,
-                    completedAt = if (completed) System.currentTimeMillis() else null,
-                    wasCompleted = completed
-                )
-            )
+            recordSession(timer, startedAt, state.remainingSeconds, completed)
         }
     }
 
@@ -306,9 +256,17 @@ class MeditationViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
                     ?: error("MeditationViewModel requires an Application")
+                val container = appContainer()
                 MeditationViewModel(
                     app,
-                    appContainer().savedTimerRepository
+                    container.observeTimers,
+                    container.getTimer,
+                    container.createTimer,
+                    container.updateTimer,
+                    container.deleteTimer,
+                    container.observeSessions,
+                    container.recordSession,
+                    container.reorderTimers
                 )
             }
         }

@@ -37,16 +37,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,13 +55,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.MealItemEntity
 import java.text.SimpleDateFormat
-import androidx.compose.ui.graphics.Color as ComposeColor
 import java.util.Date
 import java.util.Locale
+import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.domain.calorie.model.MealItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,14 +85,12 @@ fun CalorieScreen(
         }
     }
 
-    val meals by viewModel.meals.collectAsState()
+    val daily by viewModel.meals.collectAsState()
+    val meals = daily.meals
     val today = remember { System.currentTimeMillis() }
     val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
     val caloriesDailyGoal by viewModel.caloriesDailyGoal.collectAsState(initial = 2000)
-    val totalCalories = meals.sumOf { meal -> meal.items.sumOf { it.calories } }
-    val totalProtein = meals.sumOf { meal -> meal.items.sumOf { it.protein } }
-    val totalFat = meals.sumOf { meal -> meal.items.sumOf { it.fat } }
-    val totalCarbs = meals.sumOf { meal -> meal.items.sumOf { it.carbs } }
+    val (totalCalories, totalProtein, totalFat, totalCarbs) = daily.totals
     val progress = if (caloriesDailyGoal > 0) totalCalories.toFloat() / caloriesDailyGoal else 0f
 
     val progressBarColorHex by viewModel.progressBarColor.collectAsState(initial = "#4CAF50")
@@ -109,7 +107,7 @@ fun CalorieScreen(
         try { ComposeColor(android.graphics.Color.parseColor(exceedingGoalColorHex)) } catch (e: Exception) { ComposeColor(0xFFF44336) }
     }
 
-    var editingItem by remember { mutableStateOf<MealItemEntity?>(null) }
+    var editingItem by remember { mutableStateOf<MealItem?>(null) }
 
     Scaffold(
         topBar = {
@@ -235,9 +233,9 @@ fun CalorieScreen(
 private fun MealSection(
     label: String,
     mealType: String,
-    meal: pro.drsdgdbye.trackinn.data.db.dao.MealWithItems?,
+    meal: pro.drsdgdbye.trackinn.domain.calorie.model.MealWithItems?,
     onAddClick: () -> Unit,
-    onItemClick: (MealItemEntity) -> Unit
+    onItemClick: (MealItem) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -385,7 +383,7 @@ private fun MealSection(
 
 @Composable
 private fun EditMealItemDialog(
-    item: MealItemEntity,
+    item: MealItem,
     onDismiss: () -> Unit,
     onSave: (Int) -> Unit,
     onDelete: () -> Unit

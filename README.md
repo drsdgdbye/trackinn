@@ -1,8 +1,6 @@
 # TrackInn
 
-![Lines of Code](https://img.shields.io/badge/lines%20of%20code-10169-blue)
 ![GitHub Release](https://img.shields.io/github/v/release/drsdgdbye/trackinn)
-![Tests](https://img.shields.io/badge/tests-6-green)
 ![API Level](https://img.shields.io/badge/API-28-orange)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple)
 ![License](https://img.shields.io/badge/license-WTFPL-red)
@@ -130,6 +128,18 @@ The app provides a palette of 20 Material Design colors that can be assigned to 
 | Drag-and-drop | sh.calvin.reorderable |
 | Charts | Vico |
 | Annotation processing | KSP |
+
+## Разработка
+
+В модуле `:app` используется Clean Architecture + MVVM (`ui → domain ← data`).
+ViewModel получает сценарии из `di/AppContainer.kt`. Каждый Use Case предоставляет
+одну операцию `invoke`. Контракты репозиториев и модели находятся в `domain`,
+реализации, мапперы Room, DataStore и формат резервных копий — в `data`.
+
+Из корня проекта запусти `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+JVM-тесты включают проверку архитектурных границ. Миграции проверяются отдельно
+на тестовом Android-устройстве: `./gradlew :app:connectedDebugAndroidTest`.
+Правила разработки и профильные инструкции — в [AGENTS.md](AGENTS.md).
 
 ## License
 

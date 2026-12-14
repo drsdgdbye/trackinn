@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.SavedTimerEntity
+import pro.drsdgdbye.trackinn.domain.meditation.model.SavedTimer
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -103,7 +103,7 @@ fun MeditationScreen(
 
 @Composable
 private fun TimerItem(
-    timer: SavedTimerEntity,
+    timer: SavedTimer,
     onClick: () -> Unit,
     onStart: () -> Unit,
     onDelete: () -> Unit,

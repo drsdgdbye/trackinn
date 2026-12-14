@@ -5,62 +5,86 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.entity.TaskEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.TaskRepository
-import pro.drsdgdbye.trackinn.data.settings.SettingsRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
+import pro.drsdgdbye.trackinn.domain.todo.model.Task
+import pro.drsdgdbye.trackinn.domain.todo.usecase.ClearCompletedTasksUseCase
+import pro.drsdgdbye.trackinn.domain.todo.usecase.CreateTaskUseCase
+import pro.drsdgdbye.trackinn.domain.todo.usecase.DeleteTaskUseCase
+import pro.drsdgdbye.trackinn.domain.todo.usecase.ObserveTasksUseCase
+import pro.drsdgdbye.trackinn.domain.todo.usecase.ReorderTasksUseCase
+import pro.drsdgdbye.trackinn.domain.todo.usecase.ToggleTaskUseCase
+import pro.drsdgdbye.trackinn.domain.todo.usecase.UpdateTaskUseCase
 
 class TodoViewModel(
-    private val repository: TaskRepository,
-    private val settingsRepository: SettingsRepository
+    observeTasks: ObserveTasksUseCase,
+    private val createTaskUseCase: CreateTaskUseCase,
+    private val updateTaskUseCase: UpdateTaskUseCase,
+    private val toggleTask: ToggleTaskUseCase,
+    private val deleteTaskUseCase: DeleteTaskUseCase,
+    private val clearCompletedTasks: ClearCompletedTasksUseCase,
+    private val reorderTasks: ReorderTasksUseCase,
+    observeSettings: ObserveSettingsUseCase
 ) : ViewModel() {
+    private val settings = observeSettings()
 
-    val tasks: MutableStateFlow<List<TaskEntity>> = MutableStateFlow(emptyList())
+    val tasks: MutableStateFlow<List<Task>> = MutableStateFlow(emptyList())
 
-    val completedTaskColor = settingsRepository.completedTaskColor
-    val deadlineSafeColor = settingsRepository.deadlineSafeColor
-    val deadlineWarningColor = settingsRepository.deadlineWarningColor
-    val deadlineDangerColor = settingsRepository.deadlineDangerColor
+    val completedTaskColor = settings.map { it.completedTaskColor }.distinctUntilChanged()
+    val deadlineSafeColor = settings.map { it.deadlineSafeColor }.distinctUntilChanged()
+    val deadlineWarningColor = settings.map { it.deadlineWarningColor }.distinctUntilChanged()
+    val deadlineDangerColor = settings.map { it.deadlineDangerColor }.distinctUntilChanged()
 
     init {
         viewModelScope.launch {
-            repository.getAll().collect { tasks.value = it }
+            observeTasks().collect { tasks.value = it }
         }
     }
 
-    fun toggleDone(task: TaskEntity) {
-        viewModelScope.launch { repository.toggleDone(task) }
+    fun toggleDone(task: Task) {
+        viewModelScope.launch { toggleTask(task) }
     }
 
-    fun deleteTask(task: TaskEntity) {
-        viewModelScope.launch { repository.delete(task) }
+    fun deleteTask(task: Task) {
+        viewModelScope.launch { deleteTaskUseCase(task) }
     }
 
     fun deleteCompleted() {
-        viewModelScope.launch { repository.deleteCompleted() }
+        viewModelScope.launch { clearCompletedTasks() }
     }
 
     fun createTask(title: String, dueDate: Long?, dueTime: Long?, onComplete: (Long) -> Unit) {
         viewModelScope.launch {
-            val id = repository.create(title, dueDate, dueTime)
+            val id = createTaskUseCase(title, dueDate, dueTime)
             onComplete(id)
         }
     }
 
-    fun updateTask(task: TaskEntity) {
-        viewModelScope.launch { repository.update(task) }
+    fun updateTask(task: Task) {
+        viewModelScope.launch { updateTaskUseCase(task) }
     }
 
-    fun updatePositions(taskList: List<TaskEntity>) {
-        viewModelScope.launch { repository.updatePositions(taskList) }
+    fun updatePositions(taskList: List<Task>) {
+        viewModelScope.launch { reorderTasks(taskList) }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                TodoViewModel(container.taskRepository, container.settingsRepository)
+                TodoViewModel(
+                    container.observeTasks,
+                    container.createTask,
+                    container.updateTask,
+                    container.toggleTask,
+                    container.deleteTask,
+                    container.clearCompletedTasks,
+                    container.reorderTasks,
+                    container.observeSettings
+                )
             }
         }
     }

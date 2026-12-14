@@ -7,11 +7,19 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.ProductRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.Product
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.CreateProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.UpdateProductUseCase
 
-class ProductEditorViewModel(private val repository: ProductRepository) : ViewModel() {
+class ProductEditorViewModel(
+    private val getProduct: GetProductUseCase,
+    private val createProduct: CreateProductUseCase,
+    private val updateProduct: UpdateProductUseCase,
+    private val deleteProductUseCase: DeleteProductUseCase
+) : ViewModel() {
 
     val name = MutableStateFlow("")
     val category = MutableStateFlow("")
@@ -30,7 +38,7 @@ class ProductEditorViewModel(private val repository: ProductRepository) : ViewMo
         if (id <= 0 || _isLoaded.value) return
         productId = id
         viewModelScope.launch {
-            val product = repository.getById(id) ?: return@launch
+            val product = getProduct(id) ?: return@launch
             name.value = product.name
             category.value = product.category ?: ""
             unit.value = product.unit
@@ -48,7 +56,7 @@ class ProductEditorViewModel(private val repository: ProductRepository) : ViewMo
         if (n.isBlank()) return
 
         viewModelScope.launch {
-            val product = ProductEntity(
+            val product = Product(
                 id = if (productId > 0) productId else 0,
                 name = n,
                 category = category.value.ifBlank { null },
@@ -59,8 +67,8 @@ class ProductEditorViewModel(private val repository: ProductRepository) : ViewMo
                 carbsPer100 = carbs.value.toIntOrNull() ?: 0,
                 lastModified = System.currentTimeMillis()
             )
-            if (productId > 0) repository.update(product)
-            else repository.create(product)
+            if (productId > 0) updateProduct(product)
+            else createProduct(product)
             onSuccess()
         }
     }
@@ -68,8 +76,8 @@ class ProductEditorViewModel(private val repository: ProductRepository) : ViewMo
     fun deleteProduct(onSuccess: () -> Unit) {
         if (productId <= 0) return
         viewModelScope.launch {
-            val product = repository.getById(productId) ?: return@launch
-            repository.delete(product)
+            val product = getProduct(productId) ?: return@launch
+            deleteProductUseCase(product)
             onSuccess()
         }
     }
@@ -77,7 +85,13 @@ class ProductEditorViewModel(private val repository: ProductRepository) : ViewMo
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                ProductEditorViewModel(appContainer().productRepository)
+                val container = appContainer()
+                ProductEditorViewModel(
+                    container.getProduct,
+                    container.createProduct,
+                    container.updateProduct,
+                    container.deleteProduct
+                )
             }
         }
     }

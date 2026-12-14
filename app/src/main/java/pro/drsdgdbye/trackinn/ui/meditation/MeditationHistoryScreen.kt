@@ -23,12 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,15 +63,12 @@ import androidx.compose.ui.unit.sp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
-import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.MeditationSessionEntity
-import pro.drsdgdbye.trackinn.ui.stats.StatsPeriod
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -81,6 +78,11 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.domain.meditation.model.DailyStat
+import pro.drsdgdbye.trackinn.domain.meditation.model.DashboardStats
+import pro.drsdgdbye.trackinn.domain.meditation.model.MeditationSession
+import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -520,7 +522,7 @@ private fun DateFilterRow(
 
 @Composable
 private fun SessionItem(
-    session: MeditationSessionEntity,
+    session: MeditationSession,
     dateFormat: SimpleDateFormat,
     timeFormat: SimpleDateFormat
 ) {

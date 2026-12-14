@@ -8,14 +8,47 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.di.AppContainer
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.settings.SettingsRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.backup.usecase.ExportBackupUseCase
+import pro.drsdgdbye.trackinn.domain.backup.usecase.ImportProductsUseCase
+import pro.drsdgdbye.trackinn.domain.backup.usecase.RestoreBackupUseCase
+import pro.drsdgdbye.trackinn.domain.settings.model.ColorSettingKey
+import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
+import pro.drsdgdbye.trackinn.domain.settings.usecase.DisableModuleUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetCaloriesDailyGoalUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetColorUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetLanguageUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetModuleEnabledUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetThemeUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetWeightTargetUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetWeightWeighInDayUseCase
 
 class SettingsViewModel(
-    private val container: AppContainer,
-    val settingsRepository: SettingsRepository
+    private val setThemeUseCase: SetThemeUseCase,
+    private val setLanguageUseCase: SetLanguageUseCase,
+    private val setWeightTargetUseCase: SetWeightTargetUseCase,
+    private val setWeightWeighInDayUseCase: SetWeightWeighInDayUseCase,
+    private val setColorUseCase: SetColorUseCase,
+    private val setCaloriesDailyGoalUseCase: SetCaloriesDailyGoalUseCase,
+    observeSettings: ObserveSettingsUseCase,
+    private val exportBackup: ExportBackupUseCase,
+    private val restoreBackup: RestoreBackupUseCase,
+    private val importProducts: ImportProductsUseCase,
+    private val setModuleEnabled: SetModuleEnabledUseCase,
+    private val disableModule: DisableModuleUseCase
 ) : ViewModel() {
+
+    suspend fun setTheme(mode: ThemeMode) = setThemeUseCase(mode)
+    suspend fun setLanguage(lang: String?) = setLanguageUseCase(lang)
+    suspend fun setWeightTarget(target: Float) = setWeightTargetUseCase(target)
+    suspend fun setWeightWeighInDay(day: Int) = setWeightWeighInDayUseCase(day)
+    suspend fun setColor(key: ColorSettingKey, color: String) = setColorUseCase(key, color)
+    suspend fun setCaloriesDailyGoal(goal: Int) = setCaloriesDailyGoalUseCase(goal)
+    val settings = observeSettings()
+    suspend fun exportToJson() = exportBackup()
+    suspend fun importFromJson(json: String) = restoreBackup(json)
+    suspend fun importProductsFromJson(json: String) = importProducts(json)
 
     private val _pendingDisableModule = MutableStateFlow<String?>(null)
     val pendingDisableModule: StateFlow<String?> = _pendingDisableModule.asStateFlow()
@@ -40,15 +73,11 @@ class SettingsViewModel(
         val module = _pendingDisableModule.value ?: return
         viewModelScope.launch {
             try {
-                when (module) {
-                    "todo" -> container.taskRepository.deleteCompleted()
-                    "calories" -> container.mealRepository.deleteAll()
-                    "meditation" -> container.savedTimerRepository.deleteAllSessions()
-                    "weight" -> container.weightEntryRepository.deleteAll()
-                }
-                settingsRepository.setModuleEnabled(module, false)
+                disableModule(module)
                 _pendingDisableModule.value = null
                 _showDisableConfirmDialog.value = false
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _wipeFailed.value = true
             }
@@ -56,7 +85,7 @@ class SettingsViewModel(
     }
 
     fun enable(module: String) {
-        viewModelScope.launch { settingsRepository.setModuleEnabled(module, true) }
+        viewModelScope.launch { setModuleEnabled(module, true) }
     }
 
     fun consumeWipeFailed() {
@@ -67,7 +96,20 @@ class SettingsViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                SettingsViewModel(container, container.settingsRepository)
+                SettingsViewModel(
+                    container.setTheme,
+                    container.setLanguage,
+                    container.setWeightTarget,
+                    container.setWeightWeighInDay,
+                    container.setColor,
+                    container.setCaloriesDailyGoal,
+                    container.observeSettings,
+                    container.exportBackup,
+                    container.restoreBackup,
+                    container.importProducts,
+                    container.setModuleEnabled,
+                    container.disableModule
+                )
             }
         }
     }

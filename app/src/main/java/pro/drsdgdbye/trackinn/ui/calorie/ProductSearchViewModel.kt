@@ -10,19 +10,23 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.ProductRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.Product
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.CreateProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 
 @OptIn(FlowPreview::class)
-class ProductSearchViewModel(private val repository: ProductRepository) : ViewModel() {
+class ProductSearchViewModel(
+    searchProducts: SearchProductsUseCase,
+    private val createProductUseCase: CreateProductUseCase
+) : ViewModel() {
     private val searchQuery = MutableStateFlow("")
 
     val searchResults = searchQuery
         .debounce(300)
         .flatMapLatest { query ->
             if (query.isBlank()) flowOf(emptyList())
-            else repository.search(query)
+            else searchProducts(query)
         }
 
     fun setSearchQuery(query: String) {
@@ -40,8 +44,8 @@ class ProductSearchViewModel(private val repository: ProductRepository) : ViewMo
     ): Long {
         var id = 0L
         viewModelScope.launch {
-            id = repository.create(
-                ProductEntity(
+            id = createProductUseCase(
+                Product(
                     name = name,
                     category = category,
                     unit = unit,
@@ -58,7 +62,11 @@ class ProductSearchViewModel(private val repository: ProductRepository) : ViewMo
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                ProductSearchViewModel(appContainer().productRepository)
+                val container = appContainer()
+                ProductSearchViewModel(
+                    container.searchProducts,
+                    container.createProduct
+                )
             }
         }
     }

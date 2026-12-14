@@ -41,7 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.SavedTimerEntity
+import pro.drsdgdbye.trackinn.domain.meditation.model.SavedTimer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -201,7 +201,7 @@ fun TimerEditorScreen(
                             return@Button
                         }
                     }
-                    val timer = SavedTimerEntity(
+                    val timer = SavedTimer(
                         id = if (isNew) 0 else timerId,
                         name = name.trim(),
                         totalMinutes = minutes,

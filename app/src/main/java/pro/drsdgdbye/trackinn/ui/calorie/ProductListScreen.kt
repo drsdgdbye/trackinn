@@ -37,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
+import pro.drsdgdbye.trackinn.domain.calorie.model.Product
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +49,7 @@ fun ProductListScreen(
 ) {
     val products by viewModel.products.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
-    var productToDelete by remember { mutableStateOf<ProductEntity?>(null) }
+    var productToDelete by remember { mutableStateOf<Product?>(null) }
 
     Scaffold(
         topBar = {
@@ -133,7 +133,7 @@ fun ProductListScreen(
 
 @Composable
 private fun ProductItem(
-    product: ProductEntity,
+    product: Product,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {

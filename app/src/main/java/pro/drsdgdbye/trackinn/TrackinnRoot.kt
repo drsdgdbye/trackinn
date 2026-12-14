@@ -3,6 +3,7 @@ package pro.drsdgdbye.trackinn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -11,12 +12,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -24,6 +25,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.domain.settings.model.AppSettings
 import pro.drsdgdbye.trackinn.ui.calorie.AddMealScreen
 import pro.drsdgdbye.trackinn.ui.calorie.AddMealViewModel
 import pro.drsdgdbye.trackinn.ui.calorie.CalorieHistoryScreen
@@ -38,9 +41,9 @@ import pro.drsdgdbye.trackinn.ui.calorie.ProductEditorScreen
 import pro.drsdgdbye.trackinn.ui.calorie.ProductEditorViewModel
 import pro.drsdgdbye.trackinn.ui.calorie.ProductListScreen
 import pro.drsdgdbye.trackinn.ui.calorie.ProductListViewModel
+import pro.drsdgdbye.trackinn.ui.meditation.MeditationHistoryScreen
 import pro.drsdgdbye.trackinn.ui.meditation.MeditationScreen
 import pro.drsdgdbye.trackinn.ui.meditation.MeditationViewModel
-import pro.drsdgdbye.trackinn.ui.meditation.MeditationHistoryScreen
 import pro.drsdgdbye.trackinn.ui.meditation.TimerEditorScreen
 import pro.drsdgdbye.trackinn.ui.meditation.TimerRunningScreen
 import pro.drsdgdbye.trackinn.ui.navigation.Screen
@@ -49,24 +52,17 @@ import pro.drsdgdbye.trackinn.ui.settings.SettingsScreen
 import pro.drsdgdbye.trackinn.ui.todo.TaskDetailScreen
 import pro.drsdgdbye.trackinn.ui.todo.TodoScreen
 import pro.drsdgdbye.trackinn.ui.todo.TodoViewModel
+import pro.drsdgdbye.trackinn.ui.weight.WeightHistoryScreen
 import pro.drsdgdbye.trackinn.ui.weight.WeightScreen
 import pro.drsdgdbye.trackinn.ui.weight.WeightViewModel
-import pro.drsdgdbye.trackinn.ui.weight.WeightHistoryScreen
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.ui.res.stringResource
-import pro.drsdgdbye.trackinn.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TrackinnRoot() {
-    val context = LocalContext.current
-    val container = (context.applicationContext as TrackinnApp).container
-    val settingsRepository = container.settingsRepository
-    val moduleTodo by settingsRepository.moduleTodo.collectAsState(initial = true)
-    val moduleCalories by settingsRepository.moduleCalories.collectAsState(initial = true)
-    val moduleMeditation by settingsRepository.moduleMeditation.collectAsState(initial = true)
-    val moduleWeight by settingsRepository.moduleWeight.collectAsState(initial = true)
+fun TrackinnRoot(settings: AppSettings) {
+    val moduleTodo = settings.moduleTodo
+    val moduleCalories = settings.moduleCalories
+    val moduleMeditation = settings.moduleMeditation
+    val moduleWeight = settings.moduleWeight
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()

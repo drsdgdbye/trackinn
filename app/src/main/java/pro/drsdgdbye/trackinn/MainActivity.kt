@@ -4,11 +4,11 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -20,11 +20,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import pro.drsdgdbye.trackinn.data.settings.ThemeMode
+import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
+import pro.drsdgdbye.trackinn.ui.settings.RootViewModel
 import pro.drsdgdbye.trackinn.ui.theme.TrackinnTheme
-import java.util.Locale
 
 /**
  * Локализованный контекст, который при этом остаётся ActivityResultRegistryOwner,
@@ -44,15 +45,17 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         // Применяем сохранённую локаль для системных API (Locale.getDefault, форматы дат)
-        val settingsRepository = (application as TrackinnApp).container.settingsRepository
-        val lang = runBlocking { settingsRepository.language.first() }
+        val rootViewModel = androidx.lifecycle.ViewModelProvider(this, RootViewModel.Factory)[RootViewModel::class.java]
+        val initialSettings = runBlocking { rootViewModel.settings.first() }
+        val lang = initialSettings.language
         val localeList = if (lang != null) LocaleListCompat.forLanguageTags(lang) else LocaleListCompat.getEmptyLocaleList()
         AppCompatDelegate.setApplicationLocales(localeList)
 
         enableEdgeToEdge()
         setContent {
-            val themeMode by settingsRepository.theme.collectAsState(initial = ThemeMode.SYSTEM)
-            val language by settingsRepository.language.collectAsState(initial = null)
+            val settings by rootViewModel.settings.collectAsState(initial = initialSettings)
+            val themeMode = settings.theme
+            val language = settings.language
             val darkTheme = when (themeMode) {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
@@ -81,7 +84,7 @@ class MainActivity : AppCompatActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity
             ) {
                 TrackinnTheme(darkTheme = darkTheme) {
-                    TrackinnRoot()
+                    TrackinnRoot(settings)
                 }
             }
         }

@@ -8,26 +8,31 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.ProductRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.Product
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveRecentProductsUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class ProductListViewModel(private val repository: ProductRepository) : ViewModel() {
+class ProductListViewModel(
+    searchProducts: SearchProductsUseCase,
+    observeRecentProducts: ObserveRecentProductsUseCase,
+    private val deleteProductUseCase: DeleteProductUseCase
+) : ViewModel() {
     private val _searchQuery = MutableStateFlow("")
 
     val searchQuery: StateFlow<String> = _searchQuery
 
-    val products: StateFlow<List<ProductEntity>> = _searchQuery
+    val products: StateFlow<List<Product>> = _searchQuery
         .debounce(300)
         .flatMapLatest { query ->
-            if (query.isBlank()) repository.getAllSortedByModified()
-            else repository.search(query)
+            if (query.isBlank()) observeRecentProducts()
+            else searchProducts(query)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -35,16 +40,21 @@ class ProductListViewModel(private val repository: ProductRepository) : ViewMode
         _searchQuery.value = query
     }
 
-    fun deleteProduct(product: ProductEntity) {
+    fun deleteProduct(product: Product) {
         viewModelScope.launch {
-            repository.delete(product)
+            deleteProductUseCase(product)
         }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                ProductListViewModel(appContainer().productRepository)
+                val container = appContainer()
+                ProductListViewModel(
+                    container.searchProducts,
+                    container.observeRecentProducts,
+                    container.deleteProduct
+                )
             }
         }
     }

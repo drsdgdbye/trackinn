@@ -63,13 +63,11 @@ import androidx.compose.ui.unit.sp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
-import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.ui.stats.StatsPeriod
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -79,6 +77,12 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.domain.calorie.model.CalorieStats
+import pro.drsdgdbye.trackinn.domain.calorie.model.DailyStat
+import pro.drsdgdbye.trackinn.domain.calorie.model.DashboardStats
+import pro.drsdgdbye.trackinn.domain.calorie.model.DaySummary
+import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

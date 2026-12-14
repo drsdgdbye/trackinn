@@ -11,15 +11,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.CompositeDishRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.CompositeDish
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteDishUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDishesUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchDishesUseCase
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class DishListViewModel(private val repository: CompositeDishRepository) : ViewModel() {
+class DishListViewModel(
+    observeDishes: ObserveDishesUseCase,
+    searchDishes: SearchDishesUseCase,
+    private val deleteDishUseCase: DeleteDishUseCase
+) : ViewModel() {
     private val _searchQuery = MutableStateFlow("")
     private val _selectedType = MutableStateFlow<String?>(null)
 
@@ -28,10 +33,10 @@ class DishListViewModel(private val repository: CompositeDishRepository) : ViewM
 
     val dishTypes = listOf("SOUP", "MAIN", "SIDE", "SALAD", "DESSERT", "SNACK", "DRINK", "OTHER")
 
-    val dishes: StateFlow<List<CompositeDishEntity>> = combine(
+    val dishes: StateFlow<List<CompositeDish>> = combine(
         _searchQuery.debounce(300).flatMapLatest { query ->
-            if (query.isBlank()) repository.getAll()
-            else repository.search(query)
+            if (query.isBlank()) observeDishes()
+            else searchDishes(query)
         },
         _selectedType
     ) { allDishes, type ->
@@ -47,16 +52,21 @@ class DishListViewModel(private val repository: CompositeDishRepository) : ViewM
         _selectedType.value = type
     }
 
-    fun deleteDish(dish: CompositeDishEntity) {
+    fun deleteDish(dish: CompositeDish) {
         viewModelScope.launch {
-            repository.delete(dish)
+            deleteDishUseCase(dish)
         }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                DishListViewModel(appContainer().compositeDishRepository)
+                val container = appContainer()
+                DishListViewModel(
+                    container.observeDishes,
+                    container.searchDishes,
+                    container.deleteDish
+                )
             }
         }
     }

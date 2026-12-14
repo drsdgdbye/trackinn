@@ -89,10 +89,7 @@ fun TimerRunningScreen(
                     Text(stringResource(R.string.timer_prep))
                 }
                 TimerState.RUNNING, TimerState.PAUSED -> {
-                    val checkpoints = uiState.timer?.checkpointMinutes
-                        ?.split(",")
-                        ?.mapNotNull { it.trim().toIntOrNull() }
-                        ?.sorted() ?: emptyList()
+                    val checkpoints = uiState.timer?.checkpoints.orEmpty()
 
                     val progressColor = uiState.timer?.timerProgressColor?.let {
                         try { Color(it.toColorInt()) } catch (e: Exception) { Color(0xFF4CAF50) }

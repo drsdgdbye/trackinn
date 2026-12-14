@@ -13,25 +13,22 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishEntity
-import pro.drsdgdbye.trackinn.data.db.entity.MealItemEntity
-import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.CompositeDishRepository
-import pro.drsdgdbye.trackinn.data.repository.MealRepository
-import pro.drsdgdbye.trackinn.data.repository.NutrientCalculation
-import pro.drsdgdbye.trackinn.data.repository.ProductRepository
-
-sealed class SearchResult {
-    data class Product(val product: ProductEntity) : SearchResult()
-    data class Dish(val dish: CompositeDishEntity) : SearchResult()
-}
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.Product
+import pro.drsdgdbye.trackinn.domain.calorie.model.SearchResult
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.AddMealItemUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.CreateProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetProductUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchDishesUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 
 @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AddMealViewModel(
-    private val productRepository: ProductRepository,
-    private val dishRepository: CompositeDishRepository,
-    private val mealRepository: MealRepository
+    searchProducts: SearchProductsUseCase,
+    private val getProduct: GetProductUseCase,
+    private val createProductUseCase: CreateProductUseCase,
+    searchDishes: SearchDishesUseCase,
+    private val addMealItem: AddMealItemUseCase
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -41,8 +38,8 @@ class AddMealViewModel(
         .flatMapLatest { query ->
             if (query.isBlank()) flowOf(emptyList())
             else {
-                val products = productRepository.search(query)
-                val dishes = dishRepository.search(query)
+                val products = searchProducts(query)
+                val dishes = searchDishes(query)
                 kotlinx.coroutines.flow.combine(products, dishes) { p, d ->
                     p.map { SearchResult.Product(it) } + d.map { SearchResult.Dish(it) }
                 }
@@ -63,8 +60,8 @@ class AddMealViewModel(
         fatPer100: Int,
         carbsPer100: Int
     ): SearchResult.Product {
-        val id = productRepository.create(
-            ProductEntity(
+        val id = createProductUseCase(
+            Product(
                 name = name,
                 category = category,
                 unit = unit,
@@ -74,86 +71,13 @@ class AddMealViewModel(
                 carbsPer100 = carbsPer100
             )
         )
-        val product = productRepository.getById(id)!!
+        val product = getProduct(id)!!
         return SearchResult.Product(product)
     }
 
     fun addItem(mealType: String, date: Long, item: SearchResult, weight: Int, onDone: () -> Unit) {
         viewModelScope.launch {
-            val mealId = mealRepository.getOrCreateMeal(date, mealType)
-            when (item) {
-                is SearchResult.Product -> {
-                    val product = item.product
-                    val calories = (weight * product.caloriesPer100 / 100.0).toInt()
-                    val protein = (weight * product.proteinPer100 / 100.0).toInt()
-                    val fat = (weight * product.fatPer100 / 100.0).toInt()
-                    val carbs = (weight * product.carbsPer100 / 100.0).toInt()
-                    mealRepository.addItem(
-                        mealId,
-                        MealItemEntity(
-                            mealId = mealId,
-                            productId = product.id,
-                            name = product.name,
-                            weight = weight,
-                            calories = calories,
-                            proteinPer100 = product.proteinPer100,
-                            fatPer100 = product.fatPer100,
-                            carbsPer100 = product.carbsPer100,
-                            protein = protein,
-                            fat = fat,
-                            carbs = carbs
-                        )
-                    )
-                }
-                is SearchResult.Dish -> {
-                    val dish = item.dish
-                    val ingredients = dishRepository.getIngredientsList(dish.id)
-                    if (ingredients.isNotEmpty() && dish.cookedWeightGrams > 0) {
-                        val productIds = ingredients.map { it.productId }.filterNotNull().distinct()
-                        val productMap = productIds.associateWith { id ->
-                            productRepository.getById(id)
-                        }
-                        val ingredientNutrients = ingredients.mapNotNull { entity ->
-                            val product = productMap[entity.productId] ?: return@mapNotNull null
-                            NutrientCalculation.IngredientNutrients(
-                                quantity = entity.quantity,
-                                caloriesPer100 = product.caloriesPer100,
-                                proteinPer100 = product.proteinPer100,
-                                fatPer100 = product.fatPer100,
-                                carbsPer100 = product.carbsPer100
-                            )
-                        }
-                        val totalNutrients = NutrientCalculation.totals(ingredientNutrients)
-                        val caloriesPerGram = totalNutrients.calories.toFloat() / dish.cookedWeightGrams
-                        val proteinPerGram = totalNutrients.protein.toFloat() / dish.cookedWeightGrams
-                        val fatPerGram = totalNutrients.fat.toFloat() / dish.cookedWeightGrams
-                        val carbsPerGram = totalNutrients.carbs.toFloat() / dish.cookedWeightGrams
-                        val calories = (weight * caloriesPerGram).toInt()
-                        val protein = (weight * proteinPerGram).toInt()
-                        val fat = (weight * fatPerGram).toInt()
-                        val carbs = (weight * carbsPerGram).toInt()
-                        val proteinPer100 = (totalNutrients.protein.toLong() * 100 / dish.cookedWeightGrams).toInt()
-                        val fatPer100 = (totalNutrients.fat.toLong() * 100 / dish.cookedWeightGrams).toInt()
-                        val carbsPer100 = (totalNutrients.carbs.toLong() * 100 / dish.cookedWeightGrams).toInt()
-                        mealRepository.addItem(
-                            mealId,
-                            MealItemEntity(
-                                mealId = mealId,
-                                compositeDishId = dish.id,
-                                name = dish.name,
-                                weight = weight,
-                                calories = calories,
-                                proteinPer100 = proteinPer100,
-                                fatPer100 = fatPer100,
-                                carbsPer100 = carbsPer100,
-                                protein = protein,
-                                fat = fat,
-                                carbs = carbs
-                            )
-                        )
-                    }
-                }
-            }
+            addMealItem(mealType, date, item, weight)
             onDone()
         }
     }
@@ -163,9 +87,11 @@ class AddMealViewModel(
             initializer {
                 val container = appContainer()
                 AddMealViewModel(
-                    container.productRepository,
-                    container.compositeDishRepository,
-                    container.mealRepository
+                    container.searchProducts,
+                    container.getProduct,
+                    container.createProduct,
+                    container.searchDishes,
+                    container.addMealItem
                 )
             }
         }

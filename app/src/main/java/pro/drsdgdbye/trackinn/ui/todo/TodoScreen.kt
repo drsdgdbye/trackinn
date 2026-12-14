@@ -37,15 +37,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.TaskEntity
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.pow
+import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.domain.todo.model.Task
+import pro.drsdgdbye.trackinn.domain.todo.model.deadlineUrgency
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private fun luminance(color: Color): Float {
     fun channel(v: Float): Float {
@@ -70,44 +70,9 @@ private fun deadlineColor(
     warningColor: Color,
     dangerColor: Color
 ): Color {
-    if (dueDate == null) return safeColor
-    val deadline = if (dueTime != null) {
-        val dateCal = Calendar.getInstance().apply { timeInMillis = dueDate }
-        val timeCal = Calendar.getInstance().apply { timeInMillis = dueTime }
-        Calendar.getInstance().apply {
-            set(Calendar.YEAR, dateCal.get(Calendar.YEAR))
-            set(Calendar.MONTH, dateCal.get(Calendar.MONTH))
-            set(Calendar.DAY_OF_MONTH, dateCal.get(Calendar.DAY_OF_MONTH))
-            set(Calendar.HOUR_OF_DAY, timeCal.get(Calendar.HOUR_OF_DAY))
-            set(Calendar.MINUTE, timeCal.get(Calendar.MINUTE))
-            set(Calendar.SECOND, 0)
-        }.timeInMillis
-    } else {
-        val dateCal = Calendar.getInstance().apply { timeInMillis = dueDate }
-        Calendar.getInstance().apply {
-            set(Calendar.YEAR, dateCal.get(Calendar.YEAR))
-            set(Calendar.MONTH, dateCal.get(Calendar.MONTH))
-            set(Calendar.DAY_OF_MONTH, dateCal.get(Calendar.DAY_OF_MONTH))
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-        }.timeInMillis
-    }
-    val now = System.currentTimeMillis()
-    val diff = deadline - now
-    val hoursRemaining = diff / (1000 * 60 * 60)
-    return when {
-        hoursRemaining > 24 -> safeColor
-        hoursRemaining > 12 -> {
-            val t = (24 - hoursRemaining.toFloat()) / 12
-            lerp(safeColor, warningColor, t)
-        }
-        hoursRemaining > 0 -> {
-            val t = (12 - hoursRemaining.toFloat()) / 12
-            lerp(warningColor, dangerColor, t)
-        }
-        else -> dangerColor
-    }
+    val urgency = deadlineUrgency(dueDate, dueTime, System.currentTimeMillis())
+    return if (urgency <= 0.5f) lerp(safeColor, warningColor, urgency * 2)
+    else lerp(warningColor, dangerColor, urgency * 2 - 1)
 }
 
 private fun lerp(a: Color, b: Color, t: Float): Color {
@@ -212,7 +177,7 @@ fun TodoScreen(
 
 @Composable
 private fun TaskItem(
-    task: TaskEntity,
+    task: Task,
     onToggle: () -> Unit,
     onClick: () -> Unit,
     completedColor: Color,

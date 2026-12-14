@@ -8,97 +8,67 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pro.drsdgdbye.trackinn.data.db.dao.MealWithItems
-import pro.drsdgdbye.trackinn.data.db.entity.MealItemEntity
-import pro.drsdgdbye.trackinn.data.di.appContainer
-import pro.drsdgdbye.trackinn.data.repository.MealRepository
-import pro.drsdgdbye.trackinn.data.settings.SettingsRepository
+import pro.drsdgdbye.trackinn.di.appContainer
+import pro.drsdgdbye.trackinn.domain.calorie.model.DailyMeals
+import pro.drsdgdbye.trackinn.domain.calorie.model.MealItem
+import pro.drsdgdbye.trackinn.domain.calorie.model.startOfDay
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ChangeMealWeightUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteMealItemUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDailyMealsUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
 
 class CalorieViewModel(
-    private val mealRepository: MealRepository,
-    private val settingsRepository: SettingsRepository
+    private val deleteMealItem: DeleteMealItemUseCase,
+    observeSettings: ObserveSettingsUseCase,
+    observeDailyMeals: ObserveDailyMealsUseCase,
+    private val changeMealWeight: ChangeMealWeightUseCase
 ) : ViewModel() {
+    private val settings = observeSettings()
 
-    val caloriesDailyGoal = settingsRepository.caloriesDailyGoal
-    val progressBarColor = settingsRepository.progressBarColor
-    val approachingGoalColor = settingsRepository.approachingGoalColor
-    val exceedingGoalColor = settingsRepository.exceedingGoalColor
+    val caloriesDailyGoal = settings.map { it.caloriesDailyGoal }.distinctUntilChanged()
+    val progressBarColor = settings.map { it.progressBarColor }.distinctUntilChanged()
+    val approachingGoalColor = settings.map { it.approachingGoalColor }.distinctUntilChanged()
+    val exceedingGoalColor = settings.map { it.exceedingGoalColor }.distinctUntilChanged()
 
-    private val _today = MutableStateFlow(MealRepository.startOfDay(System.currentTimeMillis()))
+    private val _today = MutableStateFlow(startOfDay(System.currentTimeMillis()))
     val today: StateFlow<Long> = _today
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val meals: StateFlow<List<MealWithItems>> = _today.flatMapLatest { day ->
-        combine(
-            mealRepository.getMealsByDate(day),
-            mealRepository.getItemsByDate(day)
-        ) { mealEntities, items ->
-            mealEntities.map { meal ->
-                MealWithItems(
-                    meal = meal,
-                    items = items.filter { it.mealId == meal.id }
-                )
-            }
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val meals: StateFlow<DailyMeals> = _today.flatMapLatest { day ->
+        observeDailyMeals(day)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DailyMeals())
 
-    fun addItemToMeal(mealType: String, name: String, weight: Int, calories: Int, productId: Long? = null, compositeDishId: Long? = null) {
+    fun updateItem(item: MealItem, newWeight: Int) {
         viewModelScope.launch {
-            val mealId = mealRepository.getOrCreateMeal(_today.value, mealType)
-            mealRepository.addItem(
-                mealId,
-                MealItemEntity(
-                    mealId = mealId,
-                    productId = productId,
-                    compositeDishId = compositeDishId,
-                    name = name,
-                    weight = weight,
-                    calories = calories
-                )
-            )
-        }
-    }
-
-    fun updateItem(item: MealItemEntity, newWeight: Int) {
-        viewModelScope.launch {
-            if (newWeight <= 0) return@launch
-            val newCalories = if (item.weight > 0) {
-                (item.calories.toLong() * newWeight / item.weight).toInt()
-            } else item.calories
-            val newProtein = (item.proteinPer100.toLong() * newWeight / 100).toInt()
-            val newFat = (item.fatPer100.toLong() * newWeight / 100).toInt()
-            val newCarbs = (item.carbsPer100.toLong() * newWeight / 100).toInt()
-            mealRepository.updateItem(
-                item.copy(
-                    weight = newWeight,
-                    calories = newCalories,
-                    protein = newProtein,
-                    fat = newFat,
-                    carbs = newCarbs
-                )
-            )
+            changeMealWeight(item, newWeight)
         }
     }
 
     fun deleteItem(itemId: Long) {
         viewModelScope.launch {
-            mealRepository.deleteItem(itemId)
+            deleteMealItem(itemId)
         }
     }
 
     fun refreshToday() {
-        _today.value = MealRepository.startOfDay(System.currentTimeMillis())
+        _today.value = startOfDay(System.currentTimeMillis())
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                CalorieViewModel(container.mealRepository, container.settingsRepository)
+                CalorieViewModel(
+                    container.deleteMealItem,
+                    container.observeSettings,
+                    container.observeDailyMeals,
+                    container.changeMealWeight
+                )
             }
         }
     }

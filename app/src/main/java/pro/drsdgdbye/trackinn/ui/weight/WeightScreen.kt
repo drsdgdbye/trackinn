@@ -39,14 +39,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.WeightEntryEntity
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Date
 import java.util.Locale
+import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.domain.weight.model.WeightEntry
+import pro.drsdgdbye.trackinn.domain.weight.model.WeightStats
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,7 +171,7 @@ internal fun dayName(day: DayOfWeek): String = when (day) {
 
 @Composable
 private fun WeightEntryItem(
-    entry: WeightEntryEntity,
+    entry: WeightEntry,
     previousWeight: Double?,
     targetWeight: Double
 ) {

@@ -37,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishEntity
+import pro.drsdgdbye.trackinn.domain.calorie.model.CompositeDish
 
 @Composable
 private fun dishTypeLabel(type: String): String = when (type) {
@@ -174,7 +174,7 @@ fun DishListScreen(
 }
 
 @Composable
-private fun DishItem(dish: CompositeDishEntity, onClick: () -> Unit) {
+private fun DishItem(dish: CompositeDish, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

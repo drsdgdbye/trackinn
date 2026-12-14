@@ -14,4 +14,4 @@ openspec/
 opencode.json
 *.jks
 *.jks.base64
-AGENTS.md
+.kotlin/
