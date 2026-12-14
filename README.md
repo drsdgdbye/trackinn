@@ -83,38 +83,24 @@ The light and dark themes define status colors automatically. Modules can be tog
 
 ## Screenshots
 
-### Todo
+### Light and dark themes
 
-<p align="center">
-  <img src="screenshots/Screenshot_20260831-141828.png" width="400" />
-</p>
+| Tasks | Food diary | Meditation | Weight | Settings |
+|---|---|---|---|---|
+| ![Tasks](screenshots/tasks-light.png) | ![Meals and macros](screenshots/food-light.png) | ![Timers](screenshots/practice-light.png) | ![Weigh-ins](screenshots/weight-light.png) | ![Settings](screenshots/settings-light.png) |
+| ![Tasks in dark mode](screenshots/tasks.png) | ![Food diary in dark mode](screenshots/food.png) | ![Timers in dark mode](screenshots/practice.png) | ![Weight in dark mode](screenshots/weight.png) | ![Settings in dark mode](screenshots/settings.png) |
 
-### Calorie tracker
+### Products, recipes and portions
 
-<p align="center">
-  <img src="screenshots/Screenshot_20260831-142019.png" width="400" />
-  <img src="screenshots/Screenshot_20260831-142357.png" width="400" />
-</p>
+| Product catalog | Nutrition editor | Recipe | Portion size |
+|---|---|---|---|
+| ![Search and filter products](screenshots/products-light.png) | ![Nutrition per 100 ml](screenshots/product-editor-dark.png) | ![Ingredients and cooked weight](screenshots/dish-edit.png) | ![Choose a portion](screenshots/dish-portion.png) |
 
-### Weight tracking
+### Statistics
 
-<p align="center">
-  <img src="screenshots/Screenshot_20260831-142201.png" width="400" />
-  <img src="screenshots/Screenshot_20260831-142423.png" width="400" />
-</p>
-
-### Meditation timer
-
-<p align="center">
-  <img src="screenshots/Screenshot_20260831-142057.png" width="400" />
-</p>
-
-### Settings
-
-<p align="center">
-  <img src="screenshots/Screenshot_20260831-142249.png" width="400" />
-  <img src="screenshots/Screenshot_20260831-142328.png" width="400" />
-</p>
+| Daily calories | Calorie calendar | Meditation history | Practice calendar |
+|---|---|---|---|
+| ![Daily calories and macros](screenshots/calorie-stats-light.png) | ![Calorie goal calendar](screenshots/calorie-log.png) | ![Monthly meditation statistics](screenshots/meditation-stats.png) | ![Practice calendar and sessions](screenshots/meditation-log.png) |
 
 ## Tech stack
 
