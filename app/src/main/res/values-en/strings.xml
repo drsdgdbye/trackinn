@@ -157,6 +157,9 @@
     <!-- Todo -->
     <string name="todo_add">Add task</string>
     <string name="task_new">New task</string>
+    <string name="task_create_error">Could not add the task. Please try again.</string>
+    <string name="task_discard_message">Leaving now will discard your task draft.</string>
+    <string name="task_calendar_unavailable">Task saved, but no calendar app is available.</string>
     <string name="task_edit">Edit task</string>
     <string name="task_title">Title</string>
     <string name="task_date">Date: </string>

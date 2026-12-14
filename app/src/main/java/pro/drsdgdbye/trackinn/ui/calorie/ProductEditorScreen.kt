@@ -25,26 +25,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.ui.theme.*
-
-@Composable
-internal fun EditorBottomBar(label: String, tag: String, enabled: Boolean = true, add: Boolean = false,
-                             failed: Boolean = false, onClick: () -> Unit) {
-    Column(Modifier.navigationBarsPadding().padding(horizontal = PageInset, vertical = CardGap)) {
-        if (failed) Text(stringResource(R.string.food_error), color = MaterialTheme.colorScheme.error)
-        Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(tag), enabled = enabled, shape = MaterialTheme.shapes.medium) {
-            if (add) {
-                Icon(Icons.Outlined.Add, null)
-                Spacer(Modifier.width(CardGap))
-            }
-            Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
 
 @Composable
 internal fun DiscardDialog(prefix: String, message: Int, keep: () -> Unit, discard: () -> Unit) {

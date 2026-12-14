@@ -13,7 +13,7 @@ import pro.drsdgdbye.trackinn.R
 sealed class Screen(val route: String) {
     data object Todo : Screen("todo")
     data object TaskDetail : Screen("task_detail?taskId={taskId}") {
-        fun createRoute(taskId: Long? = null) = if (taskId != null) "task_detail?taskId=$taskId" else "task_detail"
+        fun createRoute(taskId: Long) = "task_detail?taskId=$taskId"
     }
     data object Calorie : Screen("calorie")
     data object CalorieHistory : Screen("calorie_history")

@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pro.drsdgdbye.trackinn.R
@@ -75,12 +76,18 @@ internal fun SummaryCard(label: String, value: String, icon: ImageVector, detail
 }
 
 @Composable
-internal fun AddAction(label: String, tag: String, onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick, modifier = Modifier.testTag(tag),
-        containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-        icon = { Icon(Icons.Default.Add, null) }, text = { Text(label) }
-    )
+internal fun EditorBottomBar(label: String, tag: String, enabled: Boolean = true, add: Boolean = false,
+                             failed: Boolean = false, onClick: () -> Unit) {
+    Column(Modifier.navigationBarsPadding().padding(horizontal = PageInset, vertical = CardGap)) {
+        if (failed) Text(stringResource(R.string.food_error), color = MaterialTheme.colorScheme.error)
+        Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(tag), enabled = enabled, shape = MaterialTheme.shapes.medium) {
+            if (add) {
+                Icon(Icons.Outlined.Add, null)
+                Spacer(Modifier.width(CardGap))
+            }
+            Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 @Composable

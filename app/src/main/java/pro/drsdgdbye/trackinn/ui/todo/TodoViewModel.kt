@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.todo.model.Task
@@ -46,10 +47,17 @@ class TodoViewModel(
         viewModelScope.launch { clearCompletedTasks() }
     }
 
-    fun createTask(title: String, dueDate: Long?, dueTime: Long?, onComplete: (Long) -> Unit) {
+    fun createTask(title: String, dueDate: Long?, dueTime: Long?, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val id = createTaskUseCase(title, dueDate, dueTime)
-            onComplete(id)
+            val saved = try {
+                createTaskUseCase(title, dueDate, dueTime)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            onComplete(saved)
         }
     }
 

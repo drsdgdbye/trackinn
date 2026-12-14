@@ -136,16 +136,15 @@ fun TrackinnRoot(settings: AppSettings) {
                 val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModel.Factory)
                 TodoScreen(
                     onSettings = { navController.navigate(Screen.Settings.route) },
-                    onAddClick = { navController.navigate(Screen.TaskDetail.createRoute()) },
                     onTaskClick = { taskId -> navController.navigate(Screen.TaskDetail.createRoute(taskId)) },
                     viewModel = todoViewModel
                 )
             }
             composable(
                 route = Screen.TaskDetail.route,
-                arguments = listOf(navArgument("taskId") { type = NavType.LongType; defaultValue = -1L })
+                arguments = listOf(navArgument("taskId") { type = NavType.LongType })
             ) { backStackEntry ->
-                val taskId = backStackEntry.arguments?.getLong("taskId") ?: -1L
+                val taskId = requireNotNull(backStackEntry.arguments).getLong("taskId")
                 val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModel.Factory)
                 TaskDetailScreen(
                     taskId = taskId,

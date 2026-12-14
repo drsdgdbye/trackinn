@@ -69,8 +69,8 @@ fun MeditationScreen(
                 }
             }
         },
-        floatingActionButton = {
-            AddAction(stringResource(R.string.add_timer), "meditation.add", onAddClick)
+        bottomBar = {
+            EditorBottomBar(stringResource(R.string.add_timer), "meditation.add", add = true, onClick = onAddClick)
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = PageInset)) {
@@ -84,7 +84,6 @@ fun MeditationScreen(
             if (timers.isEmpty()) EmptyHint(stringResource(R.string.timer_hint))
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(CardGap)
             ) {
                 items(timers, key = { it.id }) { timer ->

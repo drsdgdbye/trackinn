@@ -157,6 +157,9 @@
     <!-- Todo -->
     <string name="todo_add">Добавить задачу</string>
     <string name="task_new">Новая задача</string>
+    <string name="task_create_error">Не удалось добавить задачу. Попробуйте ещё раз.</string>
+    <string name="task_discard_message">Если выйти сейчас, черновик задачи будет потерян.</string>
+    <string name="task_calendar_unavailable">Задача сохранена, но приложение календаря недоступно.</string>
     <string name="task_edit">Редактирование</string>
     <string name="task_title">Название</string>
     <string name="task_date">Дата: </string>

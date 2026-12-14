@@ -1,350 +1,204 @@
 package pro.drsdgdbye.trackinn.ui.todo
 
-import pro.drsdgdbye.trackinn.ui.theme.*
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.provider.CalendarContract.Events
+import android.widget.Toast
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
+import java.time.*
+import java.time.format.DateTimeFormatter
 import pro.drsdgdbye.trackinn.R
+import pro.drsdgdbye.trackinn.ui.theme.CardGap
+import pro.drsdgdbye.trackinn.ui.theme.PageInset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskDetailScreen(
-    taskId: Long,
-    onBack: () -> Unit,
-    viewModel: TodoViewModel
-) {
-    val context = LocalContext.current
-    // Системные диалоги (DatePickerDialog и т.п.) и startActivity требуют настоящий
-    // Activity-контекст: локализованный LocalContext не является Activity
-    val activityContext = (LocalActivityResultRegistryOwner.current as? Context) ?: context
-    var title by remember { mutableStateOf("") }
-    var dueDate by remember { mutableStateOf<Long?>(null) }
-    var dueTime by remember { mutableStateOf<Long?>(null) }
-    var addToCalendar by remember { mutableStateOf(false) }
-    var isLoaded by remember { mutableStateOf(false) }
-    val isNew = taskId == -1L
-
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
-    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-
-    LaunchedEffect(taskId) {
-        if (!isNew) {
-            viewModel.tasks.collect { tasks ->
-                val task = tasks.find { it.id == taskId }
-                if (task != null && !isLoaded) {
-                    title = task.title
-                    dueDate = task.dueDate
-                    dueTime = task.dueTime
-                    isLoaded = true
+fun TaskDetailScreen(taskId: Long, onBack: () -> Unit, viewModel: TodoViewModel) {
+    val tasks by viewModel.tasks.collectAsState()
+    val task = tasks.find { it.id == taskId }
+    Scaffold(topBar = {
+        TopAppBar(title = { Text(stringResource(R.string.task_edit)) }, navigationIcon = {
+            IconButton(onBack, Modifier.testTag("task.detail.back")) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+            }
+        })
+    }) { padding ->
+        if (task != null) key(taskId) {
+            val form = rememberTaskForm(task.title, task.dueDate, task.dueTime)
+            val openCalendar = calendarAction()
+            Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(PageInset),
+                verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                TaskFields(form, "task.detail")
+                Button(onClick = {
+                    viewModel.updateTask(task.copy(title = form.title.trim(), dueDate = form.date, dueTime = form.time))
+                    openCalendar(form)
+                    onBack()
+                }, enabled = form.title.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("task.detail.save")) {
+                    Text(stringResource(R.string.save))
+                }
+                OutlinedButton(onClick = { viewModel.deleteTask(task); onBack() },
+                    modifier = Modifier.fillMaxWidth().testTag("task.detail.delete")) {
+                    Text(stringResource(R.string.task_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
-        } else {
-            isLoaded = true
         }
     }
+}
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (isNew) stringResource(R.string.task_new) else stringResource(R.string.task_edit)) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("task.detail.back")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NewTaskSheet(onClose: () -> Unit, viewModel: TodoViewModel) {
+    val form = rememberTaskForm()
+    var discard by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var failed by rememberSaveable { mutableStateOf(false) }
+    val hasDraft = form.title.isNotBlank() || form.date != null || form.time != null
+    val canClose by rememberUpdatedState(!saving && !hasDraft)
+    val openCalendar = calendarAction()
+    val focus = remember { FocusRequester() }
+    fun close() { if (!saving) { if (hasDraft) discard = true else onClose() } }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { target ->
+        if (target == SheetValue.Hidden && !canClose) {
+            if (!saving) discard = true
+            false
+        } else true
+    })
+    ModalBottomSheet(onDismissRequest = ::close, sheetState = sheet, modifier = Modifier.testTag("task.create.sheet")) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(PageInset),
+            verticalArrangement = Arrangement.spacedBy(CardGap)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.task_new), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                IconButton(::close, enabled = !saving) { Icon(Icons.Default.Close, stringResource(R.string.cancel)) }
+            }
+            TaskFields(form, "task.create", Modifier.focusRequester(focus), enabled = !saving)
+            if (failed) Text(stringResource(R.string.task_create_error), color = MaterialTheme.colorScheme.error)
+            Button(onClick = {
+                saving = true
+                failed = false
+                viewModel.createTask(form.title.trim(), form.date, form.time) { success ->
+                    saving = false
+                    if (success) {
+                        onClose()
+                        openCalendar(form)
+                    } else failed = true
                 }
-            )
+            }, enabled = !saving && form.title.isNotBlank(), shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("task.create.save")) {
+                Text(stringResource(R.string.todo_add))
+            }
         }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-        ) {
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text(stringResource(R.string.task_title)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("task.detail.title")
-            )
+        LaunchedEffect(sheet.currentValue) {
+            if (sheet.currentValue == SheetValue.Expanded) focus.requestFocus()
+        }
+    }
+    if (discard) AlertDialog(onDismissRequest = { discard = false },
+        title = { Text(stringResource(R.string.unsaved_recipe)) },
+        text = { Text(stringResource(R.string.task_discard_message)) },
+        confirmButton = { TextButton({ discard = false }) { Text(stringResource(R.string.keep_editing)) } },
+        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.exit_unsaved)) } })
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
+private class TaskForm(
+    titleState: MutableState<String>, dateState: MutableState<Long?>, timeState: MutableState<Long?>,
+    calendarState: MutableState<Boolean>
+) {
+    var title by titleState
+    var date by dateState
+    var time by timeState
+    var calendar by calendarState
+}
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.task_date), modifier = Modifier.weight(1f))
-                if (dueDate != null) {
-                    Text(
-                        text = dateFormat.format(Date(dueDate!!)),
-                        modifier = Modifier
-                            .testTag("task.detail.due.date")
-                            .clickable {
-                            val cal = Calendar.getInstance().apply { timeInMillis = dueDate!! }
-                            DatePickerDialog(
-                                activityContext,
-                                { _, y, m, d ->
-                                    val newCal = Calendar.getInstance().apply { set(y, m, d) }
-                                    dueDate = newCal.timeInMillis
-                                },
-                                cal.get(Calendar.YEAR),
-                                cal.get(Calendar.MONTH),
-                                cal.get(Calendar.DAY_OF_MONTH)
-                            ).show()
-                        }
-                    )
-                    IconButton(
-                        onClick = { dueDate = null },
-                        modifier = Modifier.testTag("task.detail.due.date.clear")
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear))
-                    }
-                } else {
-                    IconButton(
-                        onClick = {
-                        val cal = Calendar.getInstance()
-                        DatePickerDialog(
-                            activityContext,
-                            { _, y, m, d ->
-                                val newCal = Calendar.getInstance().apply { set(y, m, d) }
-                                dueDate = newCal.timeInMillis
-                            },
-                            cal.get(Calendar.YEAR),
-                            cal.get(Calendar.MONTH),
-                            cal.get(Calendar.DAY_OF_MONTH)
-                        ).show()
-                    },
-                        modifier = Modifier.testTag("task.detail.due.date.pick")
-                    ) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = stringResource(R.string.task_select_date))
-                    }
-                }
-            }
+@Composable
+private fun rememberTaskForm(title: String = "", date: Long? = null, time: Long? = null): TaskForm {
+    val name = rememberSaveable { mutableStateOf(title) }
+    val day = rememberSaveable { mutableStateOf(date) }
+    val hour = rememberSaveable { mutableStateOf(time) }
+    val calendar = rememberSaveable { mutableStateOf(false) }
+    return remember { TaskForm(name, day, hour, calendar) }
+}
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.task_time), modifier = Modifier.weight(1f))
-                if (dueTime != null) {
-                    Text(
-                        text = timeFormat.format(Date(dueTime!!)),
-                        modifier = Modifier
-                            .testTag("task.detail.due.time")
-                            .clickable {
-                            val cal = Calendar.getInstance().apply { timeInMillis = dueTime!! }
-                            TimePickerDialog(
-                                activityContext,
-                                { _, h, m ->
-                                    val newCal = Calendar.getInstance().apply {
-                                        set(Calendar.HOUR_OF_DAY, h)
-                                        set(Calendar.MINUTE, m)
-                                    }
-                                    dueTime = newCal.timeInMillis
-                                },
-                                cal.get(Calendar.HOUR_OF_DAY),
-                                cal.get(Calendar.MINUTE),
-                                true
-                            ).show()
-                        }
-                    )
-                    IconButton(
-                        onClick = { dueTime = null },
-                        modifier = Modifier.testTag("task.detail.due.time.clear")
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear))
-                    }
-                } else {
-                    IconButton(
-                        onClick = {
-                        val cal = Calendar.getInstance()
-                        TimePickerDialog(
-                            activityContext,
-                            { _, h, m ->
-                                val newCal = Calendar.getInstance().apply {
-                                    set(Calendar.HOUR_OF_DAY, h)
-                                    set(Calendar.MINUTE, m)
-                                }
-                                dueTime = newCal.timeInMillis
-                            },
-                            cal.get(Calendar.HOUR_OF_DAY),
-                            cal.get(Calendar.MINUTE),
-                            true
-                        ).show()
-                    },
-                        modifier = Modifier.testTag("task.detail.due.time.pick")
-                    ) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = stringResource(R.string.task_select_time))
-                    }
-                }
-            }
+@Composable
+private fun TaskFields(form: TaskForm, tag: String, titleModifier: Modifier = Modifier, enabled: Boolean = true) {
+    val context = pickerContext()
+    val date = form.date?.localTime()?.toLocalDate()
+    val time = form.time?.localTime()?.toLocalTime()
+    OutlinedTextField(form.title, { form.title = it }, titleModifier.fillMaxWidth().testTag("$tag.title"),
+        enabled = enabled, singleLine = true, label = { Text(stringResource(R.string.task_title)) })
+    Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+        DueField(date?.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")), R.string.task_select_date, "$tag.due.date",
+            enabled, Modifier.weight(1f), clear = { form.date = null; form.time = null; form.calendar = false }) {
+            val initial = date ?: LocalDate.now()
+            DatePickerDialog(context, { _, y, m, d -> form.date = LocalDate.of(y, m + 1, d).atStartOfDay().millis() },
+                initial.year, initial.monthValue - 1, initial.dayOfMonth).show()
+        }
+        DueField(time?.format(DateTimeFormatter.ofPattern("HH:mm")), R.string.task_select_time, "$tag.due.time",
+            enabled, Modifier.weight(1f), clear = { form.time = null }) {
+            val initial = time ?: LocalTime.now()
+            TimePickerDialog(context, { _, h, m ->
+                val day = date ?: LocalDate.now().also { form.date = it.atStartOfDay().millis() }
+                form.time = day.atTime(h, m).millis()
+            }, initial.hour, initial.minute, true).show()
+        }
+    }
+    if (date != null) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.task_add_to_calendar), Modifier.weight(1f))
+        Switch(form.calendar, { form.calendar = it }, enabled = enabled, modifier = Modifier.testTag("$tag.calendar"))
+    }
+}
 
-            if (dueDate != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("task.detail.save")
-            ) {
-                    Text(stringResource(R.string.task_add_to_calendar), modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = addToCalendar,
-                        onCheckedChange = { addToCalendar = it },
-                        modifier = Modifier.testTag("task.detail.calendar")
-                    )
-                }
-            }
+@Composable
+private fun DueField(value: String?, label: Int, tag: String, enabled: Boolean, modifier: Modifier,
+                     clear: () -> Unit, pick: () -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(pick, Modifier.weight(1f).testTag(if (value == null) "$tag.pick" else tag), enabled = enabled,
+            contentPadding = PaddingValues(CardGap)) { Text(value ?: stringResource(label)) }
+        if (value != null) IconButton(clear, Modifier.testTag("$tag.clear"), enabled = enabled) {
+            Icon(Icons.Default.Close, stringResource(R.string.clear))
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.weight(1f))
+@Composable
+private fun pickerContext(): Context = (LocalActivityResultRegistryOwner.current as? Context) ?: LocalContext.current
 
-            if (!isNew) {
-                Button(
-                    onClick = {
-                        viewModel.tasks.value.find { it.id == taskId }?.let {
-                            viewModel.deleteTask(it)
-                        }
-                        onBack()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("task.detail.delete")
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = null)
-                    Text(stringResource(R.string.task_delete))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
+private fun Long.localTime() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDateTime()
+private fun LocalDateTime.millis() = atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-            Button(
-                onClick = {
-                    if (title.isNotBlank()) {
-                        if (isNew) {
-                            viewModel.createTask(title.trim(), dueDate, dueTime) { onBack() }
-                            if (addToCalendar && dueDate != null) {
-                                val startMillis = if (dueTime != null) {
-                                    val dateCal = Calendar.getInstance().apply { timeInMillis = dueDate!! }
-                                    val timeCal = Calendar.getInstance().apply { timeInMillis = dueTime!! }
-                                    Calendar.getInstance().apply {
-                                        set(Calendar.YEAR, dateCal.get(Calendar.YEAR))
-                                        set(Calendar.MONTH, dateCal.get(Calendar.MONTH))
-                                        set(Calendar.DAY_OF_MONTH, dateCal.get(Calendar.DAY_OF_MONTH))
-                                        set(Calendar.HOUR_OF_DAY, timeCal.get(Calendar.HOUR_OF_DAY))
-                                        set(Calendar.MINUTE, timeCal.get(Calendar.MINUTE))
-                                        set(Calendar.SECOND, 0)
-                                        set(Calendar.MILLISECOND, 0)
-                                    }.timeInMillis
-                                } else {
-                                    val dateCal = Calendar.getInstance().apply { timeInMillis = dueDate!! }
-                                    Calendar.getInstance().apply {
-                                        set(Calendar.YEAR, dateCal.get(Calendar.YEAR))
-                                        set(Calendar.MONTH, dateCal.get(Calendar.MONTH))
-                                        set(Calendar.DAY_OF_MONTH, dateCal.get(Calendar.DAY_OF_MONTH))
-                                        set(Calendar.HOUR_OF_DAY, 0)
-                                        set(Calendar.MINUTE, 0)
-                                        set(Calendar.SECOND, 0)
-                                        set(Calendar.MILLISECOND, 0)
-                                    }.timeInMillis
-                                }
-                                val intent = Intent(Intent.ACTION_INSERT).apply {
-                                    data = Uri.parse("content://com.android.calendar/events")
-                                    putExtra("beginTime", startMillis)
-                                    putExtra("endTime", startMillis + 30 * 60 * 1000L)
-                                    putExtra("title", title.trim())
-                                    putExtra("allDay", dueTime == null)
-                                }
-                                activityContext.startActivity(intent)
-                            }
-                        } else {
-                            viewModel.tasks.value.find { it.id == taskId }?.let { existing ->
-                                viewModel.updateTask(
-                                    existing.copy(
-                                        title = title.trim(),
-                                        dueDate = dueDate,
-                                        dueTime = dueTime
-                                    )
-                                )
-                                if (addToCalendar && dueDate != null) {
-                                    val startMillis = if (dueTime != null) {
-                                        val dateCal = Calendar.getInstance().apply { timeInMillis = dueDate!! }
-                                        val timeCal = Calendar.getInstance().apply { timeInMillis = dueTime!! }
-                                        Calendar.getInstance().apply {
-                                            set(Calendar.YEAR, dateCal.get(Calendar.YEAR))
-                                            set(Calendar.MONTH, dateCal.get(Calendar.MONTH))
-                                            set(Calendar.DAY_OF_MONTH, dateCal.get(Calendar.DAY_OF_MONTH))
-                                            set(Calendar.HOUR_OF_DAY, timeCal.get(Calendar.HOUR_OF_DAY))
-                                            set(Calendar.MINUTE, timeCal.get(Calendar.MINUTE))
-                                            set(Calendar.SECOND, 0)
-                                            set(Calendar.MILLISECOND, 0)
-                                        }.timeInMillis
-                                    } else dueDate!!
-                                    val intent = Intent(Intent.ACTION_INSERT).apply {
-                                        data = Uri.parse("content://com.android.calendar/events")
-                                        putExtra("beginTime", startMillis)
-                                        putExtra("endTime", startMillis + 30 * 60 * 1000L)
-                                        putExtra("title", title.trim())
-                                        putExtra("allDay", false)
-                                    }
-                                    activityContext.startActivity(intent)
-                                }
-                                onBack()
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.save))
-            }
+@Composable
+private fun calendarAction(): (TaskForm) -> Unit {
+    val context = pickerContext()
+    val unavailable = stringResource(R.string.task_calendar_unavailable)
+    return action@{ form ->
+        if (!form.calendar) return@action
+        val date = form.date?.localTime()?.toLocalDate() ?: return@action
+        val time = form.time?.localTime()?.toLocalTime()
+        val start = if (time == null) date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() else date.atTime(time).millis()
+        try {
+            context.startActivity(Intent(Intent.ACTION_INSERT, Events.CONTENT_URI)
+                .putExtra("title", form.title.trim()).putExtra("allDay", time == null)
+                .putExtra("beginTime", start).putExtra("endTime", start + if (time == null) 86_400_000L else 1_800_000L))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show()
         }
     }
 }

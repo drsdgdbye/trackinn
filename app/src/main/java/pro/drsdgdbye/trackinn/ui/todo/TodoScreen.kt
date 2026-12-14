@@ -28,6 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,10 +66,11 @@ private fun deadlineColor(
 @Composable
 fun TodoScreen(
     onSettings: () -> Unit,
-    onAddClick: () -> Unit = {},
     onTaskClick: (Long) -> Unit = {},
     viewModel: TodoViewModel = viewModel()
 ) {
+    var creating by rememberSaveable { mutableStateOf(false) }
+    if (creating) NewTaskSheet(onClose = { creating = false }, viewModel = viewModel)
     val tasks by viewModel.tasks.collectAsState()
     val colors = MaterialTheme.colorScheme
     val completedColor = colors.onSurfaceVariant
@@ -93,8 +97,8 @@ fun TodoScreen(
                 }
             }
         },
-        floatingActionButton = {
-            AddAction(stringResource(R.string.todo_add), "todo.add", onAddClick)
+        bottomBar = {
+            EditorBottomBar(stringResource(R.string.todo_add), "todo.add", add = true) { creating = true }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = PageInset)) {
@@ -107,7 +111,6 @@ fun TodoScreen(
             if (tasks.isEmpty()) EmptyHint(stringResource(R.string.tasks_hint))
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(CardGap)
             ) {
                 items(tasks, key = { it.id }) { task ->
