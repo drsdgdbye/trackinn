@@ -56,10 +56,6 @@ fun TaskDetailScreen(taskId: Long, onBack: () -> Unit, viewModel: TodoViewModel)
                 }, enabled = form.title.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("task.detail.save")) {
                     Text(stringResource(R.string.save))
                 }
-                OutlinedButton(onClick = { viewModel.deleteTask(task); onBack() },
-                    modifier = Modifier.fillMaxWidth().testTag("task.detail.delete")) {
-                    Text(stringResource(R.string.task_delete), color = MaterialTheme.colorScheme.error)
-                }
             }
         }
     }

@@ -1,6 +1,6 @@
 # <img src="screenshots/icon.png" width="40" alt="" /> TrackInn
 
-[![Release v1.3.3](https://img.shields.io/badge/release-v1.3.3-E02639)](https://github.com/drsdgdbye/trackinn/releases/tag/v1.3.3)
+[![Release v1.3.4](https://img.shields.io/badge/release-v1.3.4-E02639)](https://github.com/drsdgdbye/trackinn/releases/tag/v1.3.4)
 ![API Level](https://img.shields.io/badge/API-28-orange)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple)
 ![License](https://img.shields.io/badge/license-WTFPL-red)

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="304" viewBox="0 0 840 304" font-family="sans-serif">
+  <rect width="840" height="304" rx="20" fill="#161616"/>
+  <text x="24" y="39" fill="#fff" font-size="22" font-weight="bold">Задачи · жесты</text>
+  <defs>
+    <clipPath id="row"><rect width="376" height="66" rx="12"/></clipPath>
+    <g id="task"><rect width="376" height="66" rx="12" fill="#252525"/><text x="16" y="39" fill="#fff" font-size="16">Позвонить в клинику</text></g>
+  </defs>
+  <text x="24" y="85" fill="#ccc" font-size="15">Свайп вправо →</text>
+  <text x="440" y="85" fill="#ccc" font-size="15">← Свайп влево</text>
+  <g transform="translate(24 101)" clip-path="url(#row)">
+    <rect width="376" height="66" fill="#81C784"/>
+    <g stroke="#161616" stroke-width="2.5" fill="none"><circle cx="35" cy="33" r="13"/><path d="m28 33 5 5 9-10"/></g>
+    <use href="#task" x="72"/>
+  </g>
+  <g transform="translate(440 101)" clip-path="url(#row)">
+    <rect width="376" height="66" fill="#FFB4AB"/>
+    <g stroke="#690005" stroke-width="2.5" fill="none" stroke-linejoin="round"><path d="M329 26h24m-20 0 2 20h12l2-20m-13-1v-5h10v5m-8 7v9m6-9v9"/></g>
+    <use href="#task" x="-72"/>
+  </g>
+  <text x="24" y="197" fill="#ccc" font-size="15">Задача остаётся в списке</text>
+  <text x="440" y="197" fill="#ccc" font-size="15">Карточка исчезает из списка</text>
+  <g transform="translate(24 214)"><use href="#task"/><rect x="12" y="14" width="195" height="38" fill="#252525"/><text x="16" y="39" fill="#ccc" font-size="16" text-decoration="line-through">Позвонить в клинику</text></g>
+</svg>

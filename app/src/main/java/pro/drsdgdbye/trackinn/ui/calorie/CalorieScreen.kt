@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Restaurant
@@ -40,10 +41,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -147,7 +150,7 @@ fun CalorieScreen(
                         }
                     }
                 }
-                items(mealTypes) { (label, type) ->
+                items(mealTypes, key = { it.second }) { (label, type) ->
                     val meal = meals.find { it.meal.type == type }
                     MealSection(
                         label = label,
@@ -185,6 +188,9 @@ private fun MealSection(
     onAddClick: () -> Unit,
     onItemClick: (MealItem) -> Unit
 ) {
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    val hasItems = !meal?.items.isNullOrEmpty()
+    val toggleLabel = stringResource(if (expanded) R.string.meal_collapse else R.string.meal_expand, label)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -196,12 +202,19 @@ private fun MealSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                Modifier.weight(1f).heightIn(min = 48.dp)
+                    .testTag("calorie.meal.${mealType.lowercase()}.toggle")
+                    .clickable(enabled = hasItems, role = Role.Button, onClickLabel = toggleLabel) { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CardGap)
+            ) {
+                if (hasItems) Icon(
+                    if (expanded) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null
+                )
+                Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
             IconButton(
                 onClick = onAddClick,
                 modifier = Modifier.testTag("calorie.meal.${mealType.lowercase()}.add")
@@ -209,7 +222,7 @@ private fun MealSection(
                 Icon(Icons.Default.AddCircle, contentDescription = stringResource(R.string.add), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        if (meal == null || meal.items.isEmpty()) return@Column
+        if (!expanded || meal == null || meal.items.isEmpty()) return@Column
         HorizontalDivider()
 
         meal.items.forEachIndexed { index, item ->
