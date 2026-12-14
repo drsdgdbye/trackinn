@@ -1,6 +1,6 @@
 # TrackInn
 
-![GitHub Release](https://img.shields.io/github/v/release/drsdgdbye/trackinn)
+[![Release v1.3.2](https://img.shields.io/badge/release-v1.3.2-E02639)](https://github.com/drsdgdbye/trackinn/releases/tag/v1.3.2)
 ![API Level](https://img.shields.io/badge/API-28-orange)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple)
 ![License](https://img.shields.io/badge/license-WTFPL-red)
@@ -115,17 +115,20 @@ The light and dark themes define status colors automatically. Modules can be tog
 | Charts | Vico |
 | Annotation processing | KSP |
 
-## Разработка
+## Development
 
-В модуле `:app` используется Clean Architecture + MVVM (`ui → domain ← data`).
-ViewModel получает сценарии из `di/AppContainer.kt`. Каждый Use Case предоставляет
-одну операцию `invoke`. Контракты репозиториев и модели находятся в `domain`,
-реализации, мапперы Room, DataStore и формат резервных копий — в `data`.
+The `:app` module uses Clean Architecture and MVVM (`ui → domain ← data`).
+ViewModels receive use cases from `di/AppContainer.kt`. Each use case exposes
+a single `invoke` operation. The `domain` layer defines the models and repository
+interfaces. The `data` layer contains repository implementations, Room mappers,
+DataStore preferences, and the backup format.
 
-Из корня проекта запусти `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
-JVM-тесты включают проверку архитектурных границ. Миграции проверяются отдельно
-на тестовом Android-устройстве: `./gradlew :app:connectedDebugAndroidTest`.
-Правила разработки и профильные инструкции — в [AGENTS.md](AGENTS.md).
+From the project root, run `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+to run JVM tests and Android Lint and build the debug APK. The JVM tests also check
+architectural boundaries. To test database migrations on a connected Android test
+device, run `./gradlew :app:connectedDebugAndroidTest`.
+
+See [AGENTS.md](AGENTS.md) for development guidelines and task-specific instructions.
 
 ## License
 
