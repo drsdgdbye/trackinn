@@ -31,12 +31,12 @@ class ProductEditorViewModel(
     val savedId = MutableStateFlow<Long?>(null)
     val editing get() = original != null
 
-    fun load(id: Long, name: String = "") {
+    fun load(id: Long, seed: ProductDraft = ProductDraft()) {
         if ((initial != null && id <= 0) || original?.id == id) return
         runOperation {
             original = if (id > 0) requireNotNull(getProduct(id)) else null
-            initial = original?.let(::ProductDraft) ?: ProductDraft(name = name)
-            current.value = initial
+            initial = original?.let(::ProductDraft) ?: seed
+            current.value = initial?.let { if (original != null && it.barcode.isBlank() && seed.barcode.isNotBlank()) it.copy(barcode = seed.barcode) else it }
             attempted.value = false
             duplicate.value = null
         }

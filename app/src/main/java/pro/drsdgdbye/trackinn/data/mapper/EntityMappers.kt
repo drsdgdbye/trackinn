@@ -158,7 +158,8 @@ internal fun ProductEntity.toDomain() = Product(
     proteinPer100 = proteinPer100,
     fatPer100 = fatPer100,
     carbsPer100 = carbsPer100,
-    lastModified = lastModified
+    lastModified = lastModified,
+    barcode = barcode
 )
 
 internal fun Product.toEntity() = ProductEntity(
@@ -170,5 +171,6 @@ internal fun Product.toEntity() = ProductEntity(
     proteinPer100 = proteinPer100,
     fatPer100 = fatPer100,
     carbsPer100 = carbsPer100,
-    lastModified = lastModified
+    lastModified = lastModified,
+    barcode = barcode
 )

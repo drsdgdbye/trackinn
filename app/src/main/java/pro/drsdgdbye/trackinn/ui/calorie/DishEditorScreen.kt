@@ -29,7 +29,7 @@ import pro.drsdgdbye.trackinn.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSaved: (Long) -> Unit, viewModel: DishEditorViewModel,
-                     onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit) {
+                     onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit, onScan: () -> Unit) {
     val draft by viewModel.draft.collectAsState()
     val busy by viewModel.busy.collectAsState()
     val error by viewModel.error.collectAsState()
@@ -182,7 +182,7 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
                     Text(stringResource(R.string.add_ingredient), Modifier.padding(PageInset), style = MaterialTheme.typography.titleLarge)
                     Box(Modifier.fillMaxHeight(.85f)) {
                         FoodPicker(onProduct = { selected = it }, search = search, onCreateProduct = onCreateProduct,
-                            productId = productId, productConsumed = productConsumed)
+                            productId = productId, productConsumed = productConsumed, onScan = onScan)
                     }
                 } else {
                     FoodQuantity(Food(product), previous?.grams ?: 100, stringResource(if (index == null) R.string.add_to_recipe else R.string.save),

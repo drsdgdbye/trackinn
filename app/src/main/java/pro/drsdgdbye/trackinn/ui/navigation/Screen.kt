@@ -25,6 +25,7 @@ sealed class Screen(val route: String) {
         fun createRoute(dishId: Long? = null) = if (dishId != null) "dish_editor?dishId=$dishId" else "dish_editor"
     }
     data object ProductList : Screen("product_list")
+    data object BarcodeScanner : Screen("barcode_scanner")
     data object ProductEditor : Screen("product_editor?productId={productId}") {
         fun createRoute(productId: Long? = null) = if (productId != null) "product_editor?productId=$productId" else "product_editor"
     }

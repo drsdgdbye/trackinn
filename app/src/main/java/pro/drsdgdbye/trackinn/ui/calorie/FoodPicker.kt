@@ -62,6 +62,7 @@ internal fun FoodPicker(
     onCreateProduct: (String) -> Unit,
     productId: Long?,
     productConsumed: () -> Unit,
+    onScan: () -> Unit,
     recipes: List<Recipe> = emptyList(),
     onRecipe: ((Food) -> Unit)? = null,
     onCreateDish: (() -> Unit)? = null,
@@ -86,9 +87,14 @@ internal fun FoodPicker(
             modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("$prefix.search"),
             placeholder = { Text(stringResource(if (ingredient) R.string.search_product_hint else R.string.search_product)) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            trailingIcon = { if (input.query.isNotEmpty()) IconButton({ search.search("") }) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.clear))
-            } })
+            trailingIcon = {
+                Row {
+                    if (input.query.isNotEmpty()) IconButton({ search.search("") }) {
+                        Icon(Icons.Outlined.Close, stringResource(R.string.clear))
+                    }
+                    BarcodeButton(onScan)
+                }
+            })
         if (!ingredient) Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
             listOf(R.string.filter_all, R.string.product_list, R.string.dishes).forEach { label ->
                 FilterChip(filter == label, { filter = label }, label = { Text(stringResource(label)) })

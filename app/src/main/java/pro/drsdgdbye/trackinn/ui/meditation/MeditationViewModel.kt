@@ -1,7 +1,8 @@
 package pro.drsdgdbye.trackinn.ui.meditation
 
 import android.app.Application
-import android.media.SoundPool
+import android.media.MediaPlayer
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.R
@@ -74,20 +74,14 @@ class MeditationViewModel(
         calculateHistory(all, period, start, end)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    private val _soundsReady = MutableStateFlow(false)
-    val soundsReady: StateFlow<Boolean> = _soundsReady.asStateFlow()
-
     private var timerJob: Job? = null
-    private var soundPool: SoundPool? = null
-    private var soundMap = mutableMapOf<String, Int>()
-    private var loadedSoundsCount = 0
+    private var player: MediaPlayer? = null
     private var sessionStartTime: Long = 0L
 
     init {
         viewModelScope.launch {
             observeTimers().collect { timers.value = it }
         }
-        initSounds()
     }
 
     fun setPeriod(period: StatsPeriod) {
@@ -98,23 +92,27 @@ class MeditationViewModel(
         filter.value = start to end
     }
 
-    private fun initSounds() {
-        soundPool = SoundPool.Builder().setMaxStreams(3).build()
-        soundPool?.setOnLoadCompleteListener { _, _, _ ->
-            loadedSoundsCount++
-            if (loadedSoundsCount >= 3) {
-                _soundsReady.value = true
-            }
-        }
-        soundMap["meditation_start"] = soundPool!!.load(application, R.raw.meditation_start, 1)
-        soundMap["meditation_end"] = soundPool!!.load(application, R.raw.meditation_end, 1)
-        soundMap["meditation_checkpoint"] = soundPool!!.load(application, R.raw.meditation_checkpoint, 1)
+    internal fun stopSound() {
+        player?.release()
+        player = null
     }
 
-    private fun playSound(soundName: String?) {
-        if (!_soundsReady.value) return
-        val id = soundMap[soundName] ?: soundMap["meditation_start"] ?: return
-        soundPool?.play(id, 1f, 1f, 1, 0, 1f)
+    internal fun playSound(soundName: String?) {
+        stopSound()
+        try {
+            val audio = checkNotNull(MediaPlayer.create(application, MeditationSound.forKey(soundName).audio))
+            player = audio
+            audio.setOnCompletionListener { if (player === it) stopSound() }
+            audio.setOnErrorListener { failed, what, extra ->
+                Log.w("MeditationAudio", "Ошибка воспроизведения: $what/$extra")
+                if (player === failed) stopSound()
+                true
+            }
+            audio.start()
+        } catch (e: RuntimeException) {
+            stopSound()
+            Log.w("MeditationAudio", "Не удалось запустить сигнал", e)
+        }
     }
 
     fun startTimerById(id: Long) {
@@ -127,6 +125,7 @@ class MeditationViewModel(
     }
 
     fun startTimer(timer: SavedTimer) {
+        stopSound()
         _uiState.value = TimerUiState(
             state = TimerState.PREP,
             prepRemaining = timer.prepSeconds,
@@ -142,9 +141,6 @@ class MeditationViewModel(
                     _uiState.value = _uiState.value.copy(prepRemaining = i)
                     delay(1000)
                 }
-            }
-            if (!_soundsReady.value) {
-                soundsReady.filter { it }.first()
             }
             playSound(timer.startSound)
             val totalSeconds = timer.totalSeconds
@@ -182,6 +178,7 @@ class MeditationViewModel(
     }
 
     fun stopTimer() {
+        stopSound()
         timerJob?.cancel()
         saveSession(completed = false)
         _uiState.value = TimerUiState()
@@ -227,7 +224,7 @@ class MeditationViewModel(
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
-        soundPool?.release()
+        stopSound()
     }
 
     companion object {

@@ -17,7 +17,7 @@ import pro.drsdgdbye.trackinn.ui.theme.CardGap
 fun AddMealScreen(
     mealType: String, date: Long, onBack: () -> Unit, onItemAdded: () -> Unit,
     onCreateDish: () -> Unit, savedDishId: Long?, onConsumed: () -> Unit, viewModel: AddMealViewModel,
-    onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit
+    onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit, onScan: () -> Unit
 ) {
     val recipes by viewModel.recipes.collectAsState()
     val selected by viewModel.selected.collectAsState()
@@ -45,7 +45,7 @@ fun AddMealScreen(
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).padding(top = CardGap)) {
             FoodPicker(onProduct = { viewModel.select(Food(it)) }, recipes = recipes,
-                onCreateProduct = onCreateProduct, productId = productId, productConsumed = productConsumed,
+                onCreateProduct = onCreateProduct, productId = productId, productConsumed = productConsumed, onScan = onScan,
                 onRecipe = viewModel::select, onCreateDish = onCreateDish)
         }
     }

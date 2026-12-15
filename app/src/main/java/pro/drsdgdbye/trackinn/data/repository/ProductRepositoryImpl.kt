@@ -13,6 +13,7 @@ import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.ProductRepository
 
 class ProductRepositoryImpl(private val productDao: ProductDao) : ProductRepository {
+    override suspend fun byBarcode(barcode: String) = productDao.byBarcode(barcode)?.toDomain()
 
     // SQLite NOCASE не учитывает регистр кириллицы. Полные записи нужны только для выдачи.
     override fun search(query: String, limit: Int, category: String?, recent: Boolean): Flow<List<Product>> {

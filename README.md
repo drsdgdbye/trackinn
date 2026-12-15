@@ -1,6 +1,6 @@
 # <img src="screenshots/icon.png" width="40" alt="" /> TrackInn
 
-[![Release v1.3.4](https://img.shields.io/badge/release-v1.3.4-E02639)](https://github.com/drsdgdbye/trackinn/releases/tag/v1.3.4)
+[![Release v1.3.5](https://img.shields.io/badge/release-v1.3.5-E02639)](https://github.com/drsdgdbye/trackinn/releases/tag/v1.3.5)
 ![API Level](https://img.shields.io/badge/API-28-orange)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple)
 ![License](https://img.shields.io/badge/license-WTFPL-red)
@@ -20,6 +20,8 @@ A simple task list with manual ordering. Tasks can be reordered via drag-and-dro
 Track meals across four categories: breakfast, lunch, snack, dinner. The app maintains a local product database with per-100g nutritional values (calories, protein, fat, carbs) and supports composite dishes — recipes made of multiple ingredients with automatic calorie calculation. A built-in product editor lets you manage your food database. The daily summary shows progress toward your calorie goal and how many calories you’re over it. The diary and statistics share a color-coded breakdown of protein, fat and carbs. A statistics screen provides a dashboard with daily/weekly/monthly summaries, bar charts, and a GitHub-style heatmap calendar.
 
 #### JSON product import
+
+Packaged foods can be scanned from the product catalog, meal diary, or recipe editor. Scan an EAN-13, EAN-8, or UPC-A barcode, or enter its digits manually. TrackInn searches the local catalog first and queries [Open Food Facts](https://world.openfoodfacts.org/) only when the code is missing locally. Review online values against the label before saving. Camera frames stay on the device. Open Food Facts data is available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 
 Products can be imported from a JSON file. The JSON must contain an array of product objects. Example:
 

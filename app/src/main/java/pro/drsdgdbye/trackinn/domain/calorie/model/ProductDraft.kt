@@ -1,13 +1,14 @@
 package pro.drsdgdbye.trackinn.domain.calorie.model
 
-enum class ProductField { NAME, CALORIES, PROTEIN, FAT, CARBS }
+enum class ProductField { NAME, CALORIES, PROTEIN, FAT, CARBS, BARCODE }
 
 data class ProductDraft(
     val name: String = "", val category: String = "", val unit: String = "GRAM",
-    val calories: String = "", val protein: String = "", val fat: String = "", val carbs: String = ""
+    val calories: String = "", val protein: String = "", val fat: String = "", val carbs: String = "",
+    val barcode: String = ""
 ) {
     constructor(item: Product) : this(item.name, item.category.orEmpty(), item.unit, item.caloriesPer100.input(),
-        item.proteinPer100.input(), item.fatPer100.input(), item.carbsPer100.input())
+        item.proteinPer100.input(), item.fatPer100.input(), item.carbsPer100.input(), item.barcode.orEmpty())
 
     private fun amount(text: String): Double? {
         val number = text.trim().replace(',', '.').ifEmpty { "0" }
@@ -21,6 +22,7 @@ data class ProductDraft(
         amount(protein) == null -> ProductField.PROTEIN
         amount(fat) == null -> ProductField.FAT
         amount(carbs) == null -> ProductField.CARBS
+        barcode.isNotBlank() && normalizeBarcode(barcode) == null -> ProductField.BARCODE
         else -> null
     }
 

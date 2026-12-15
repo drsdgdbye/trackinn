@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -29,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +62,7 @@ fun TimerEditorScreen(
     var isLoaded by remember { mutableStateOf(false) }
     val isNew = timerId == -1L
 
-    val sounds = listOf("meditation_start", "meditation_end", "meditation_checkpoint")
+    DisposableEffect(viewModel) { onDispose { viewModel.stopSound() } }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -147,9 +149,9 @@ fun TimerEditorScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            SoundDropdown(stringResource(R.string.sound_start), startSound, sounds, "timer.editor.sound.start") { startSound = it }
-            SoundDropdown(stringResource(R.string.sound_end), endSound, sounds, "timer.editor.sound.end") { endSound = it }
-            SoundDropdown(stringResource(R.string.sound_checkpoint), checkpointSound, sounds, "timer.editor.sound.checkpoint") { checkpointSound = it }
+            SoundDropdown(stringResource(R.string.sound_start), startSound, "timer.editor.sound.start", viewModel::playSound) { startSound = it }
+            SoundDropdown(stringResource(R.string.sound_end), endSound, "timer.editor.sound.end", viewModel::playSound) { endSound = it }
+            SoundDropdown(stringResource(R.string.sound_checkpoint), checkpointSound, "timer.editor.sound.checkpoint", viewModel::playSound) { checkpointSound = it }
 
             Spacer(modifier = Modifier.weight(1f))
 
@@ -225,11 +227,11 @@ fun TimerEditorScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SoundDropdown(label: String, current: String, options: List<String>, testTag: String, onSelect: (String) -> Unit) {
+private fun SoundDropdown(label: String, current: String, testTag: String, preview: (String) -> Unit, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
-            value = current,
+            value = stringResource(MeditationSound.forKey(current).label),
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
@@ -240,10 +242,16 @@ private fun SoundDropdown(label: String, current: String, options: List<String>,
                 .testTag(testTag)
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
+            MeditationSound.entries.forEach { option ->
+                val name = stringResource(option.label)
                 DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = { onSelect(option); expanded = false }
+                    text = { Text(name) },
+                    onClick = { onSelect(option.key); expanded = false },
+                    trailingIcon = {
+                        IconButton({ preview(option.key) }) {
+                            Icon(Icons.Default.PlayArrow, stringResource(R.string.sound_preview, name))
+                        }
+                    }
                 )
             }
         }

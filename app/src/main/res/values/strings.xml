@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="sound_tibetan_bowl">Тибетская чаша</string>
+    <string name="sound_temple_bell">Храмовый колокольчик</string>
+    <string name="sound_daitokuji_bell">Колокол Дайтокудзи</string>
+    <string name="sound_paiste_gong">Гонг Paiste</string>
+    <string name="sound_preview">Прослушать: %s</string>
+    <string name="barcode_scan">Сканировать штрихкод</string>
+    <string name="barcode_field">Штрихкод</string>
+    <string name="barcode_manual">Ввести код вручную</string>
+    <string name="barcode_lookup">Найти продукт</string>
+    <string name="barcode_invalid">Проверьте цифры штрихкода</string>
+    <string name="barcode_frame">Поместите весь штрихкод в рамку</string>
+    <string name="barcode_torch">Включить фонарик</string>
+    <string name="barcode_torch_off">Выключить фонарик</string>
+    <string name="barcode_camera_unavailable">Камера недоступна</string>
+    <string name="barcode_online">Источник: Open Food Facts (ODbL). Сверьте КБЖУ и единицы с этикеткой.</string>
+    <string name="barcode_missing">Товар не найден. Заполните карточку по этикетке.</string>
+    <string name="barcode_offline">Онлайн-поиск недоступен. Можно заполнить карточку вручную.</string>
     <string name="meal_expand">Показать список: %s</string>
     <string name="meal_collapse">Скрыть список: %s</string>
     <string name="create_product">Создать продукт</string>

@@ -45,7 +45,7 @@ internal fun DiscardDialog(prefix: String, message: Int, keep: () -> Unit, disca
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProductEditorScreen(productId: Long, initialName: String, action: Int?, onBack: () -> Unit,
+fun ProductEditorScreen(productId: Long, seed: ProductDraft, lookupNotice: Int?, action: Int?, onBack: () -> Unit,
                         onSaved: (Long) -> Unit, viewModel: ProductEditorViewModel) {
     val draft by viewModel.draft.collectAsState()
     val busy by viewModel.busy.collectAsState()
@@ -63,7 +63,7 @@ fun ProductEditorScreen(productId: Long, initialName: String, action: Int?, onBa
     val fields = remember { ProductField.entries.associateWith { FocusRequester() } }
     val error = if (attempted) draft?.invalidField() else null
     val editing = draft != null && viewModel.editing
-    LaunchedEffect(productId) { if (draft == null) viewModel.load(productId, initialName) }
+    LaunchedEffect(productId) { if (draft == null) viewModel.load(productId, seed) }
     LaunchedEffect(result) {
         val id = result ?: return@LaunchedEffect
         if (id == 0L) onBack() else {
@@ -107,6 +107,12 @@ fun ProductEditorScreen(productId: Long, initialName: String, action: Int?, onBa
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { fields.getValue(ProductField.CALORIES).requestFocus() }))
             if (error == ProductField.NAME) Text(stringResource(R.string.enter_product_name), color = MaterialTheme.colorScheme.error)
+            if (lookupNotice != null) Text(stringResource(lookupNotice), style = MaterialTheme.typography.bodyMedium)
+            OutlinedTextField(form.barcode, { viewModel.edit(form.copy(barcode = it)) },
+                Modifier.fillMaxWidth().focusRequester(fields.getValue(ProductField.BARCODE)).testTag("product.editor.barcode"),
+                singleLine = true, label = { Text(stringResource(R.string.barcode_field)) },
+                isError = error == ProductField.BARCODE, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                supportingText = if (error == ProductField.BARCODE) ({ Text(stringResource(R.string.barcode_invalid)) }) else null)
             Row(Modifier.fillMaxWidth().cardSurface().testTag("product.editor.category").clickable {
                 focus.clearFocus(); categoryOpen = true
             }.padding(PageInset), verticalAlignment = Alignment.CenterVertically) {
@@ -130,7 +136,7 @@ fun ProductEditorScreen(productId: Long, initialName: String, action: Int?, onBa
                 style = MaterialTheme.typography.titleMedium)
             @Composable
             fun NumberField(field: ProductField, label: Int, value: String, modifier: Modifier, update: (String) -> Unit) {
-                val next = ProductField.entries.getOrNull(field.ordinal + 1)
+                val next = ProductField.entries.getOrNull(field.ordinal + 1)?.takeUnless { it == ProductField.BARCODE }
                 OutlinedTextField(value, update, modifier.focusRequester(fields.getValue(field)).testTag("product.editor.${field.name.lowercase()}"),
                     label = { Text(stringResource(label), style = MaterialTheme.typography.bodySmall) }, singleLine = true, isError = error == field,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (next != null) ImeAction.Next else ImeAction.Done),
@@ -147,7 +153,7 @@ fun ProductEditorScreen(productId: Long, initialName: String, action: Int?, onBa
                     NumberField(ProductField.CARBS, R.string.carbs_short_label, form.carbs, size) { viewModel.edit(form.copy(carbs = it)) }
                 }
             }
-            if (error != null && error != ProductField.NAME) {
+            if (error != null && error != ProductField.NAME && error != ProductField.BARCODE) {
                 Text(stringResource(if (form.calories.isBlank()) R.string.enter_energy else R.string.invalid_nutrient), color = MaterialTheme.colorScheme.error)
             }
             form.nutrients()?.let { NutritionPanel(it) }
@@ -165,7 +171,7 @@ fun ProductEditorScreen(productId: Long, initialName: String, action: Int?, onBa
         val open = stringResource(R.string.open_existing)
         val cancel = stringResource(R.string.cancel)
         AlertDialog(onDismissRequest = { viewModel.duplicate.value = null }, text = { Text(message) }, confirmButton = {
-            TextButton({ viewModel.load(id) }) { Text(open) }
+            TextButton({ viewModel.load(id, ProductDraft(barcode = draft?.barcode.orEmpty())) }) { Text(open) }
         }, dismissButton = { TextButton({ viewModel.duplicate.value = null }) { Text(cancel) } })
     }
     usages?.let { count ->

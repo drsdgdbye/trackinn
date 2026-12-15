@@ -20,6 +20,15 @@ import pro.drsdgdbye.trackinn.domain.todo.model.deadlineUrgency
 
 class DomainTest {
     @Test
+    fun barcodeChecksDigitAndNormalizesUpcWithoutLosingZeros() {
+        assertEquals("0036000291452", normalizeBarcode(" 036000291452 "))
+        assertEquals("0036000291452", normalizeBarcode("0036000291452"))
+        assertEquals("96385074", normalizeBarcode("96385074"))
+        assertEquals(null, normalizeBarcode("96385075"))
+        assertEquals(null, normalizeBarcode("96385a74"))
+    }
+
+    @Test
     fun productDraftDistinguishesBlankFromInvalidAmounts() {
         val water = ProductDraft(name = "Вода", calories = "0", unit = "ML")
         assertEquals(Nutrients(0.0, 0.0, 0.0, 0.0), water.nutrients())

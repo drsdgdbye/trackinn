@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="sound_tibetan_bowl">Tibetan singing bowl</string>
+    <string name="sound_temple_bell">Temple chime</string>
+    <string name="sound_daitokuji_bell">Daitokuji temple bell</string>
+    <string name="sound_paiste_gong">Paiste gong</string>
+    <string name="sound_preview">Preview: %s</string>
+    <string name="barcode_scan">Scan barcode</string>
+    <string name="barcode_field">Barcode</string>
+    <string name="barcode_manual">Enter code manually</string>
+    <string name="barcode_lookup">Find product</string>
+    <string name="barcode_invalid">Check the barcode digits</string>
+    <string name="barcode_frame">Fit the entire barcode inside the frame</string>
+    <string name="barcode_torch">Turn flashlight on</string>
+    <string name="barcode_torch_off">Turn flashlight off</string>
+    <string name="barcode_camera_unavailable">Camera unavailable</string>
+    <string name="barcode_online">Source: Open Food Facts (ODbL). Check nutrition and units against the label.</string>
+    <string name="barcode_missing">Product not found. Enter the details from the label.</string>
+    <string name="barcode_offline">Online lookup unavailable. You can enter the details manually.</string>
     <string name="meal_expand">Show items: %s</string>
     <string name="meal_collapse">Hide items: %s</string>
     <string name="create_product">Create product</string>

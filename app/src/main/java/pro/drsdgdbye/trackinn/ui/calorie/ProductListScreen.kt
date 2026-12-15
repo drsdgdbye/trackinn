@@ -21,7 +21,7 @@ import pro.drsdgdbye.trackinn.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddClick: (String) -> Unit,
-                      createdId: Long?, onConsumed: () -> Unit, viewModel: ProductListViewModel) {
+                      createdId: Long?, onConsumed: () -> Unit, viewModel: ProductListViewModel, onScan: () -> Unit) {
     val input by viewModel.input.collectAsState()
     val filter = input.first
     val page by viewModel.page.collectAsState()
@@ -59,7 +59,12 @@ fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddC
             OutlinedTextField(filter.query, { update(filter.copy(query = it)) }, Modifier.fillMaxWidth().testTag("product.list.search"),
                 singleLine = true, placeholder = { Text(stringResource(R.string.search_product_hint)) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) }, trailingIcon = {
-                    if (filter.query.isNotEmpty()) IconButton({ update(filter.copy(query = "")) }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
+                    Row {
+                        if (filter.query.isNotEmpty()) IconButton({ update(filter.copy(query = "")) }) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.clear))
+                        }
+                        BarcodeButton(onScan)
+                    }
                 })
             Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
                 FilterChip(filter.category != null, { categoryOpen = true }, modifier = Modifier.weight(1f).testTag("product.list.category"),

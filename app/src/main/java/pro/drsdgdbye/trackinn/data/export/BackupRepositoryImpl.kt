@@ -1,5 +1,7 @@
 package pro.drsdgdbye.trackinn.data.export
 
+import pro.drsdgdbye.trackinn.domain.calorie.model.normalizeBarcode
+
 import androidx.room.withTransaction
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
@@ -133,11 +135,14 @@ class BackupRepositoryImpl(
     override suspend fun importProductsFromJson(json: String): Result<Int> = withContext(Dispatchers.IO) {
         try {
             val type = object : TypeToken<List<ProductEntity>>() {}.type
-            val products: List<ProductEntity> = gson.fromJson(json, type)
+            val products = gson.fromJson<List<ProductEntity>>(json, type).map { it.normalizedBarcode() }
             products.forEach { it.validateNutrition() }
             val count = db.withTransaction {
                 val names = db.productDao().getNames().toMutableSet()
-                val additions = products.filter { names.add(it.name) }.map { it.copy(id = 0) }
+                val additions = products.filter { product ->
+                    val code = product.barcode
+                    (code == null || db.productDao().byBarcode(code) == null) && names.add(product.name)
+                }.distinctBy { it.barcode ?: it.name }.map { it.copy(id = 0) }
                 db.productDao().insertAll(additions).size
             }
             Result.success(count)
@@ -154,6 +159,10 @@ private fun ProductEntity.validateNutrition() {
         "Некорректные КБЖУ продукта"
     }
 }
+
+private fun ProductEntity.normalizedBarcode() = copy(barcode = barcode?.takeIf { it.isNotBlank() }?.let {
+    requireNotNull(normalizeBarcode(it)) { "Некорректный штрихкод" }
+})
 
 internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     val root = gson.fromJson(json, JsonObject::class.java)
@@ -177,5 +186,8 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
             "module_todo", "module_calories", "module_meditation", "module_weight" -> require(value is Boolean)
         }
     }
-    return data
+    val products = data.products.map { it.normalizedBarcode() }
+    val codes = products.mapNotNull { it.barcode }
+    require(codes.size == codes.toSet().size) { "В резервной копии повторяется штрихкод" }
+    return data.copy(products = products)
 }

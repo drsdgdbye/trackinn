@@ -39,6 +39,10 @@ import pro.drsdgdbye.trackinn.ui.calorie.DishEditorViewModel
 import pro.drsdgdbye.trackinn.ui.calorie.DishListScreen
 import pro.drsdgdbye.trackinn.ui.calorie.DishListViewModel
 import pro.drsdgdbye.trackinn.ui.calorie.ProductEditorScreen
+import pro.drsdgdbye.trackinn.ui.calorie.BarcodeScannerScreen
+import pro.drsdgdbye.trackinn.ui.calorie.BarcodeScannerViewModel
+import pro.drsdgdbye.trackinn.domain.calorie.model.ProductDraft
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.BarcodeLookup
 import pro.drsdgdbye.trackinn.ui.calorie.ProductEditorViewModel
 import pro.drsdgdbye.trackinn.ui.calorie.ProductListScreen
 import pro.drsdgdbye.trackinn.ui.calorie.ProductListViewModel
@@ -90,7 +94,7 @@ fun TrackinnRoot(settings: AppSettings) {
     val mainRoutes = listOf(Screen.Todo.route, Screen.Calorie.route, Screen.Meditation.route, Screen.Weight.route)
     Scaffold(
         bottomBar = {
-            if (enabledItems.isNotEmpty() && currentRoute != Screen.DishEditor.route && currentRoute != Screen.ProductEditor.route) {
+            if (enabledItems.isNotEmpty() && currentRoute !in listOf(Screen.DishEditor.route, Screen.ProductEditor.route, Screen.BarcodeScanner.route)) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     enabledItems.forEach { item ->
                         val tabTag = when (item.screen) {
@@ -190,6 +194,7 @@ fun TrackinnRoot(settings: AppSettings) {
                 val addMealViewModel: AddMealViewModel = viewModel(factory = AddMealViewModel.Factory)
                 val savedDishId by backStackEntry.savedStateHandle.getStateFlow<Long?>("savedDishId", null).collectAsState()
                 AddMealScreen(
+                    onScan = { navController.navigate(Screen.BarcodeScanner.route) },
                     onCreateProduct = { name ->
                         backStackEntry.savedStateHandle["productName"] = name
                         navController.navigate(Screen.ProductEditor.createRoute())
@@ -224,6 +229,7 @@ fun TrackinnRoot(settings: AppSettings) {
                 val caller = remember(backStackEntry) { navController.previousBackStackEntry }
                 val fromMeal = caller?.destination?.route == Screen.AddMeal.route
                 DishEditorScreen(
+                    onScan = { navController.navigate(Screen.BarcodeScanner.route) },
                     onCreateProduct = { name ->
                         backStackEntry.savedStateHandle["productName"] = name
                         navController.navigate(Screen.ProductEditor.createRoute())
@@ -243,6 +249,7 @@ fun TrackinnRoot(settings: AppSettings) {
             composable(Screen.ProductList.route) { entry ->
                 val productListViewModel: ProductListViewModel = viewModel(factory = ProductListViewModel.Factory)
                 ProductListScreen(
+                    onScan = { navController.navigate(Screen.BarcodeScanner.route) },
                     onBack = { navController.popBackStack() },
                     onProductClick = { productId -> navController.navigate(Screen.ProductEditor.createRoute(productId)) },
                     onAddClick = { name ->
@@ -261,8 +268,11 @@ fun TrackinnRoot(settings: AppSettings) {
                 val productId = backStackEntry.arguments?.getLong("productId") ?: -1L
                 val productEditorViewModel: ProductEditorViewModel = viewModel(factory = ProductEditorViewModel.Factory)
                 val caller = remember(backStackEntry) { navController.previousBackStackEntry }
+                val fields = backStackEntry.savedStateHandle.get<ArrayList<String>>("barcodeDraft")
                 ProductEditorScreen(
-                    initialName = caller?.savedStateHandle?.get<String>("productName").orEmpty(),
+                    seed = if (fields == null) ProductDraft(name = caller?.savedStateHandle?.get<String>("productName").orEmpty())
+                    else ProductDraft(name = fields[0], unit = fields[1], calories = fields[2], protein = fields[3], fat = fields[4], carbs = fields[5], barcode = fields[6]),
+                    lookupNotice = backStackEntry.savedStateHandle.get<Int>("barcodeNotice"),
                     action = when (caller?.destination?.route) {
                         Screen.AddMeal.route -> R.string.save_portion
                         Screen.DishEditor.route -> R.string.save_quantity
@@ -276,6 +286,33 @@ fun TrackinnRoot(settings: AppSettings) {
                     },
                     viewModel = productEditorViewModel
                 )
+            }
+            composable(Screen.BarcodeScanner.route) {
+                val scanner: BarcodeScannerViewModel = viewModel(factory = BarcodeScannerViewModel.Factory)
+                BarcodeScannerScreen(scanner, onClose = { navController.popBackStack() }) { result ->
+                    val caller = navController.previousBackStackEntry ?: return@BarcodeScannerScreen
+                    when (result) {
+                        is BarcodeLookup.Local -> {
+                            navController.popBackStack()
+                            if (caller.destination.route == Screen.ProductList.route) {
+                                navController.navigate(Screen.ProductEditor.createRoute(result.product.id))
+                            } else caller.savedStateHandle["newProduct"] = result.product.id
+                        }
+                        is BarcodeLookup.Draft -> {
+                            navController.popBackStack()
+                            navController.navigate(Screen.ProductEditor.createRoute())
+                            val handle = navController.currentBackStackEntry?.savedStateHandle
+                            val draft = result.draft
+                            handle?.set("barcodeDraft", arrayListOf(draft.name, draft.unit, draft.calories, draft.protein, draft.fat, draft.carbs, draft.barcode))
+                            handle?.set("barcodeNotice", when (result.source) {
+                                BarcodeLookup.Source.ONLINE -> R.string.barcode_online
+                                BarcodeLookup.Source.MISSING -> R.string.barcode_missing
+                                BarcodeLookup.Source.UNAVAILABLE -> R.string.barcode_offline
+                            })
+                        }
+                        BarcodeLookup.Invalid -> Unit
+                    }
+                }
             }
             composable(Screen.Meditation.route) { backStackEntry ->
                 val meditationBackStackEntry = remember(backStackEntry) { navController.getBackStackEntry(Screen.Meditation.route) }

@@ -61,6 +61,7 @@ class AppContainer(context: Context) {
     val countProductDishes by lazy { CountProductDishesUseCase(productRepository) }
     val getProduct by lazy { GetProductUseCase(productRepository) }
     val saveProduct by lazy { SaveProductUseCase(productRepository) }
+    internal val lookupBarcode by lazy { LookupProductByBarcodeUseCase(productRepository, OpenFoodFactsCatalog()) }
     val deleteProduct by lazy { DeleteProductUseCase(productRepository) }
     val observeDishes by lazy { ObserveDishesUseCase(compositeDishRepository) }
     val getDish by lazy { GetDishUseCase(compositeDishRepository) }
