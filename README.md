@@ -85,24 +85,32 @@ The light and dark themes define status colors automatically. Modules can be tog
 
 ## Screenshots
 
+Captured on a Nothing A015 with TrackInn set to English.
+
 ### Light and dark themes
 
 | Tasks | Food diary | Meditation | Weight | Settings |
 |---|---|---|---|---|
-| ![Tasks](screenshots/tasks-light.png) | ![Meals and macros](screenshots/food-light.png) | ![Timers](screenshots/practice-light.png) | ![Weigh-ins](screenshots/weight-light.png) | ![Settings](screenshots/settings-light.png) |
-| ![Tasks in dark mode](screenshots/tasks.png) | ![Food diary in dark mode](screenshots/food.png) | ![Timers in dark mode](screenshots/practice.png) | ![Weight in dark mode](screenshots/weight.png) | ![Settings in dark mode](screenshots/settings.png) |
+| ![Tasks](screenshots/en-tasks-light.png) | ![Meals and macros](screenshots/en-food-light.png) | ![Timers](screenshots/en-meditation-light.png) | ![Weigh-ins](screenshots/en-weight-light.png) | ![Settings](screenshots/en-settings-light.png) |
+| ![Tasks in dark mode](screenshots/en-tasks.png) | ![Food diary in dark mode](screenshots/en-food.png) | ![Timers in dark mode](screenshots/en-meditation.png) | ![Weight in dark mode](screenshots/en-weight.png) | ![Settings in dark mode](screenshots/en-settings.png) |
+
+### Quick actions
+
+| New task sheet | Barcode scanner | Manual barcode entry | Meditation sound previews |
+|---|---|---|---|
+| ![Create a task without leaving the list](screenshots/en-new-task.png) | ![Barcode scanner with a red guide line](screenshots/en-barcode.png) | ![Enter a barcode without the camera](screenshots/en-barcode-manual.png) | ![Select and preview meditation sounds](screenshots/en-sounds.png) |
 
 ### Products, recipes and portions
 
 | Product catalog | Nutrition editor | Recipe | Portion size |
 |---|---|---|---|
-| ![Search and filter products](screenshots/products-light.png) | ![Nutrition per 100 ml](screenshots/product-editor-dark.png) | ![Ingredients and cooked weight](screenshots/dish-edit.png) | ![Choose a portion](screenshots/dish-portion.png) |
+| ![Search and filter products](screenshots/en-products.png) | ![Product editor with nutrition and barcode fields](screenshots/en-product-editor.png) | ![Ingredients and cooked weight](screenshots/en-dish-editor.png) | ![Choose a portion](screenshots/en-portion.png) |
 
 ### Statistics
 
-| Daily calories | Calorie calendar | Meditation history | Practice calendar |
-|---|---|---|---|
-| ![Daily calories and macros](screenshots/calorie-stats-light.png) | ![Calorie goal calendar](screenshots/calorie-log.png) | ![Monthly meditation statistics](screenshots/meditation-stats.png) | ![Practice calendar and sessions](screenshots/meditation-log.png) |
+| Daily calories | Meditation history |
+|---|---|
+| ![Daily calories and macros](screenshots/en-calorie-stats-light.png) | ![Meditation history](screenshots/en-meditation-stats.png) |
 
 ## Tech stack
 
