@@ -63,12 +63,19 @@ fun TaskDetailScreen(taskId: Long, onBack: () -> Unit, viewModel: TodoViewModel)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NewTaskSheet(onClose: () -> Unit, viewModel: TodoViewModel) {
+internal fun NewTaskSheet(onClose: () -> Unit, viewModel: TodoViewModel, sharedText: String?, onShareConsumed: () -> Unit) {
     val form = rememberTaskForm()
+    var pendingShare by rememberSaveable { mutableStateOf<String?>(null) }
     var discard by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     val hasDraft = form.title.isNotBlank() || form.date != null || form.time != null
+    LaunchedEffect(sharedText) {
+        if (sharedText != null) {
+            if (hasDraft) pendingShare = sharedText else form.title = sharedText
+            onShareConsumed()
+        }
+    }
     val canClose by rememberUpdatedState(!saving && !hasDraft)
     val openCalendar = calendarAction()
     val focus = remember { FocusRequester() }
@@ -107,7 +114,16 @@ internal fun NewTaskSheet(onClose: () -> Unit, viewModel: TodoViewModel) {
             if (sheet.currentValue == SheetValue.Expanded) focus.requestFocus()
         }
     }
-    if (discard) AlertDialog(onDismissRequest = { discard = false },
+    if (!saving && pendingShare != null) AlertDialog(onDismissRequest = { pendingShare = null },
+        title = { Text(stringResource(R.string.share_task_replace_title)) },
+        text = { Text(stringResource(R.string.share_task_replace_message)) },
+        confirmButton = {
+            TextButton({ form.title = pendingShare.orEmpty(); pendingShare = null }) {
+                Text(stringResource(R.string.share_task_replace))
+            }
+        },
+        dismissButton = { TextButton({ pendingShare = null }, Modifier.testTag("task.share.keep")) { Text(stringResource(R.string.keep_editing)) } })
+    else if (discard) AlertDialog(onDismissRequest = { discard = false },
         title = { Text(stringResource(R.string.unsaved_recipe)) },
         text = { Text(stringResource(R.string.task_discard_message)) },
         confirmButton = { TextButton({ discard = false }) { Text(stringResource(R.string.keep_editing)) } },
@@ -139,7 +155,7 @@ private fun TaskFields(form: TaskForm, tag: String, titleModifier: Modifier = Mo
     val date = form.date?.localTime()?.toLocalDate()
     val time = form.time?.localTime()?.toLocalTime()
     OutlinedTextField(form.title, { form.title = it }, titleModifier.fillMaxWidth().testTag("$tag.title"),
-        enabled = enabled, singleLine = true, label = { Text(stringResource(R.string.task_title)) })
+        enabled = enabled, maxLines = 4, label = { Text(stringResource(R.string.task_title)) })
     Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
         DueField(date?.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")), R.string.task_select_date, "$tag.due.date",
             enabled, Modifier.weight(1f), clear = { form.date = null; form.time = null; form.calendar = false }) {

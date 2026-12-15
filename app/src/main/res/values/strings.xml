@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="share_tasks_disabled">Включите раздел «Задачи» в настройках, чтобы добавлять задачи через «Поделиться».</string>
+    <string name="share_task_replace_title">Заменить текст задачи?</string>
+    <string name="share_task_replace_message">В форме уже есть черновик. Можно оставить его или подставить полученный текст. Дата и время сохранятся.</string>
+    <string name="share_task_replace">Заменить текст</string>
     <string name="sound_tibetan_bowl">Тибетская чаша</string>
     <string name="sound_temple_bell">Храмовый колокольчик</string>
     <string name="sound_daitokuji_bell">Колокол Дайтокудзи</string>

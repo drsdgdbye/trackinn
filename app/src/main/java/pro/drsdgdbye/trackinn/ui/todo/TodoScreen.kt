@@ -76,12 +76,18 @@ private fun deadlineColor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodoScreen(
+    sharedText: String?,
+    onShareConsumed: () -> Unit,
     onSettings: () -> Unit,
     onTaskClick: (Long) -> Unit = {},
     viewModel: TodoViewModel = viewModel()
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
-    if (creating) NewTaskSheet(onClose = { creating = false }, viewModel = viewModel)
+    LaunchedEffect(sharedText) { if (sharedText != null) creating = true }
+    if (creating) NewTaskSheet(
+        onClose = { creating = false }, viewModel = viewModel,
+        sharedText = sharedText, onShareConsumed = onShareConsumed
+    )
     val tasks by viewModel.tasks.collectAsState()
     val colors = MaterialTheme.colorScheme
     val completedColor = colors.onSurfaceVariant

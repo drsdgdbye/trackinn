@@ -2,6 +2,7 @@ package pro.drsdgdbye.trackinn
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -16,6 +17,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
@@ -40,9 +43,31 @@ private class LocalizedContext(
 }
 
 class MainActivity : AppCompatActivity() {
+    private var sharedTaskText by mutableStateOf<String?>(null)
+
+    private fun receiveSharedText(intent: Intent) {
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                ?.let { sharedTaskText = it }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receiveSharedText(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("sharedTaskText", sharedTaskText)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) receiveSharedText(intent)
+        else sharedTaskText = savedInstanceState.getString("sharedTaskText")
 
         // Применяем сохранённую локаль для системных API (Locale.getDefault, форматы дат)
         val rootViewModel = androidx.lifecycle.ViewModelProvider(this, RootViewModel.Factory)[RootViewModel::class.java]
@@ -91,7 +116,7 @@ class MainActivity : AppCompatActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity
             ) {
                 TrackinnTheme(darkTheme = darkTheme) {
-                    TrackinnRoot(settings)
+                    TrackinnRoot(settings, sharedTaskText) { sharedTaskText = null }
                 }
             }
         }

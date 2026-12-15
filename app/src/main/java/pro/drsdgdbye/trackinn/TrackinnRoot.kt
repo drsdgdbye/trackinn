@@ -1,5 +1,9 @@
 package pro.drsdgdbye.trackinn
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material.icons.filled.Settings
@@ -63,7 +67,7 @@ import pro.drsdgdbye.trackinn.ui.weight.WeightViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TrackinnRoot(settings: AppSettings) {
+fun TrackinnRoot(settings: AppSettings, sharedTaskText: String?, onShareConsumed: () -> Unit) {
     val moduleTodo = settings.moduleTodo
     val moduleCalories = settings.moduleCalories
     val moduleMeditation = settings.moduleMeditation
@@ -92,6 +96,21 @@ fun TrackinnRoot(settings: AppSettings) {
     }
 
     val mainRoutes = listOf(Screen.Todo.route, Screen.Calorie.route, Screen.Meditation.route, Screen.Weight.route)
+    val context = LocalContext.current
+    val tasksDisabled = stringResource(R.string.share_tasks_disabled)
+    LaunchedEffect(sharedTaskText, currentRoute, moduleTodo) {
+        if (sharedTaskText == null || currentRoute == null) return@LaunchedEffect
+        if (!moduleTodo) {
+            Toast.makeText(context, tasksDisabled, Toast.LENGTH_LONG).show()
+            onShareConsumed()
+        } else if (currentRoute != Screen.Todo.route) {
+            navController.navigate(Screen.Todo.route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
     Scaffold(
         bottomBar = {
             if (enabledItems.isNotEmpty() && currentRoute !in listOf(Screen.DishEditor.route, Screen.ProductEditor.route, Screen.BarcodeScanner.route)) {
@@ -139,6 +158,8 @@ fun TrackinnRoot(settings: AppSettings) {
             composable(Screen.Todo.route) {
                 val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModel.Factory)
                 TodoScreen(
+                    sharedText = sharedTaskText.takeIf { moduleTodo && currentRoute == Screen.Todo.route },
+                    onShareConsumed = onShareConsumed,
                     onSettings = { navController.navigate(Screen.Settings.route) },
                     onTaskClick = { taskId -> navController.navigate(Screen.TaskDetail.createRoute(taskId)) },
                     viewModel = todoViewModel

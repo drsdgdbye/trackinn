@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="share_tasks_disabled">Enable Tasks in Settings to add tasks through Share.</string>
+    <string name="share_task_replace_title">Replace task text?</string>
+    <string name="share_task_replace_message">There is already a draft. Keep it or use the shared text. The date and time will stay the same.</string>
+    <string name="share_task_replace">Replace text</string>
     <string name="sound_tibetan_bowl">Tibetan singing bowl</string>
     <string name="sound_temple_bell">Temple chime</string>
     <string name="sound_daitokuji_bell">Daitokuji temple bell</string>
