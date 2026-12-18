@@ -33,8 +33,7 @@ internal class OpenFoodFactsCatalog : BarcodeCatalog {
 
 private fun parseFoodFacts(json: String, code: String): ProductDraft? {
     val product = JSONObject(json).getJSONObject("product")
-    val name = product.optString("product_name_ru", "").ifBlank { product.optString("product_name", "") }
-    if (name.isBlank()) return null
+    val name = foodFactsName(product.optString("product_name_ru", ""), product.optString("product_name", ""))
     val nutrition = product.optJSONObject("nutriments")
     fun amount(key: String) = nutrition?.optDouble(key)?.takeIf { it.isFinite() && it in 0.0..Int.MAX_VALUE.toDouble() }
         ?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty()
@@ -42,3 +41,8 @@ private fun parseFoodFacts(json: String, code: String): ProductDraft? {
     return ProductDraft(name = name, unit = unit, barcode = code, calories = amount("energy-kcal_100g"),
         protein = amount("proteins_100g"), fat = amount("fat_100g"), carbs = amount("carbohydrates_100g"))
 }
+
+internal fun foodFactsName(vararg candidates: String): String = candidates.asSequence()
+    .map(String::trim)
+    .firstOrNull { it.isNotEmpty() && !it.equals("Russian", ignoreCase = true) }
+    .orEmpty()

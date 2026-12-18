@@ -17,7 +17,7 @@ import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.model.DailyMeals
 import pro.drsdgdbye.trackinn.domain.calorie.model.MealItem
 import pro.drsdgdbye.trackinn.domain.calorie.model.startOfDay
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.ChangeMealWeightUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.UpdateMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDailyMealsUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
@@ -26,7 +26,7 @@ class CalorieViewModel(
     private val deleteMealItem: DeleteMealItemUseCase,
     observeSettings: ObserveSettingsUseCase,
     observeDailyMeals: ObserveDailyMealsUseCase,
-    private val changeMealWeight: ChangeMealWeightUseCase
+    private val updateMealItem: UpdateMealItemUseCase
 ) : ViewModel() {
     private val settings = observeSettings()
 
@@ -40,9 +40,9 @@ class CalorieViewModel(
         observeDailyMeals(day)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DailyMeals())
 
-    fun updateItem(item: MealItem, newWeight: Int) {
+    fun updateItem(item: MealItem, name: String, newWeight: Int) {
         viewModelScope.launch {
-            changeMealWeight(item, newWeight)
+            updateMealItem(item, name, newWeight)
         }
     }
 
@@ -64,7 +64,7 @@ class CalorieViewModel(
                     container.deleteMealItem,
                     container.observeSettings,
                     container.observeDailyMeals,
-                    container.changeMealWeight
+                    container.updateMealItem
                 )
             }
         }

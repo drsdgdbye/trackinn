@@ -14,11 +14,17 @@ import pro.drsdgdbye.trackinn.data.mapper.toDomain
 import pro.drsdgdbye.trackinn.data.mapper.toEntity
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.MealRepository
-import pro.drsdgdbye.trackinn.domain.calorie.usecase.ChangeMealWeightUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.UpdateMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDailyMealsUseCase
 import pro.drsdgdbye.trackinn.domain.todo.model.deadlineUrgency
 
 class DomainTest {
+    @Test
+    fun foodFactsLanguageLabelDoesNotBecomeProductName() {
+        assertEquals("", pro.drsdgdbye.trackinn.data.repository.foodFactsName("", " Russian "))
+        assertEquals("Овсянка", pro.drsdgdbye.trackinn.data.repository.foodFactsName("Russian", "Овсянка"))
+    }
+
     @Test
     fun barcodeChecksDigitAndNormalizesUpcWithoutLosingZeros() {
         assertEquals("0036000291452", normalizeBarcode(" 036000291452 "))
@@ -91,9 +97,14 @@ class DomainTest {
             override suspend fun deleteItem(itemId: Long) = error("Лишнее удаление")
             override suspend fun deleteAll() = error("Лишнее удаление")
         }
-        val change = ChangeMealWeightUseCase(repository)
-        change(item, 150)
-        change(item, 0)
+        val update = UpdateMealItemUseCase(repository)
+        update(item, " Овсянка ", item.weight)
+        assertEquals(item.copy(name = "Овсянка"), saved)
+        update(item, " ", 150)
+        assertEquals(item.copy(name = "Овсянка"), saved)
+        update(saved, "Овсянка с молоком", 150)
+        update(saved, "Другое название", 0)
+        assertEquals("Овсянка с молоком", saved.name)
         assertEquals(Nutrients(196.5, 10.5, 0.0, 0.0), ObserveDailyMealsUseCase(repository)(0).first().totals)
     }
 

@@ -168,8 +168,8 @@ fun CalorieScreen(
         EditMealItemDialog(
             item = item,
             onDismiss = { editingItem = null },
-            onSave = { newWeight ->
-                viewModel.updateItem(item, newWeight)
+            onSave = { name, newWeight ->
+                viewModel.updateItem(item, name, newWeight)
                 editingItem = null
             },
             onDelete = {
@@ -261,17 +261,25 @@ private fun MealSection(
 private fun EditMealItemDialog(
     item: MealItem,
     onDismiss: () -> Unit,
-    onSave: (Int) -> Unit,
+    onSave: (String, Int) -> Unit,
     onDelete: () -> Unit
 ) {
-    var weightText by remember(item.id) { mutableStateOf(item.weight.toString()) }
+    var name by rememberSaveable(item.id) { mutableStateOf(item.name) }
+    var weightText by rememberSaveable(item.id) { mutableStateOf(item.weight.toString()) }
     val weight = weightText.toIntOrNull()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(item.name) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.product_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("calorie.item.edit.name")
+                )
                 OutlinedTextField(
                     value = weightText,
                     onValueChange = { weightText = it },
@@ -282,7 +290,7 @@ private fun EditMealItemDialog(
                         .testTag("calorie.item.edit.weight")
                 )
                 if (weight != null && weight > 0) {
-                    val preview = item.resized(weight)
+                    val preview = if (weight == item.weight) item else item.resized(weight)
                     Text(
                         stringResource(R.string.approx_calories, preview.calories.formatted()),
                         style = MaterialTheme.typography.bodyMedium,
@@ -300,9 +308,9 @@ private fun EditMealItemDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    weight?.takeIf { it > 0 }?.let(onSave)
+                    if (name.isNotBlank() && weight != null && weight > 0) onSave(name, weight)
                 },
-                enabled = weight != null && weight > 0,
+                enabled = name.isNotBlank() && weight != null && weight > 0,
                 modifier = Modifier.testTag("calorie.item.edit.save")
             ) {
                 Text(stringResource(R.string.save))

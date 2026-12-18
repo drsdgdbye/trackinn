@@ -81,7 +81,7 @@ class AppContainer(context: Context) {
     val restoreBackup by lazy { RestoreBackupUseCase(backupRepository) }
     val importProducts by lazy { ImportProductsUseCase(backupRepository) }
     val addMealItem by lazy { AddMealItemUseCase(mealRepository) }
-    val changeMealWeight by lazy { ChangeMealWeightUseCase(mealRepository) }
+    val updateMealItem by lazy { UpdateMealItemUseCase(mealRepository) }
     val observeDailyMeals by lazy { ObserveDailyMealsUseCase(mealRepository) }
     val disableModule by lazy { DisableModuleUseCase(settingsRepository, taskRepository, mealRepository, savedTimerRepository, weightEntryRepository) }
 }
