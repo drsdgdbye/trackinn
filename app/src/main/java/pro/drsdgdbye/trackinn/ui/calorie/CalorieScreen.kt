@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -157,7 +161,8 @@ fun CalorieScreen(
                         mealType = type,
                         meal = meal,
                         onAddClick = { onAddMealClick(type, today) },
-                        onItemClick = { editingItem = it }
+                         onItemClick = { editingItem = it },
+                         onItemDelete = viewModel::deleteItem
                     )
                 }
             }
@@ -171,10 +176,6 @@ fun CalorieScreen(
             onSave = { name, newWeight ->
                 viewModel.updateItem(item, name, newWeight)
                 editingItem = null
-            },
-            onDelete = {
-                viewModel.deleteItem(item.id)
-                editingItem = null
             }
         )
     }
@@ -186,7 +187,8 @@ private fun MealSection(
     mealType: String,
     meal: pro.drsdgdbye.trackinn.domain.calorie.model.MealWithItems?,
     onAddClick: () -> Unit,
-    onItemClick: (MealItem) -> Unit
+    onItemClick: (MealItem) -> Unit,
+    onItemDelete: (Long) -> Unit
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     val hasItems = !meal?.items.isNullOrEmpty()
@@ -226,11 +228,27 @@ private fun MealSection(
         HorizontalDivider()
 
         meal.items.forEachIndexed { index, item ->
+            key(item.id) {
+                MealItemRow(item, onEdit = { onItemClick(item) }, onDelete = { onItemDelete(item.id) })
+            }
+            if (index < meal.items.lastIndex) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MealItemRow(item: MealItem, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val deleteLabel = stringResource(R.string.delete)
+    SwipeActionRow(Icons.Outlined.Edit, onEdit, onDelete) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("calorie.item.${item.id}.row")
-                    .clickable { onItemClick(item) }
+                    .cardSurface()
+                    .clickable(onClick = onEdit)
+                    .semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true }) }
                     .padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -250,10 +268,6 @@ private fun MealSection(
                     modifier = Modifier.padding(end = CardGap)
                 )
             }
-            if (index < meal.items.lastIndex) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-        }
     }
 }
 
@@ -261,8 +275,7 @@ private fun MealSection(
 private fun EditMealItemDialog(
     item: MealItem,
     onDismiss: () -> Unit,
-    onSave: (String, Int) -> Unit,
-    onDelete: () -> Unit
+    onSave: (String, Int) -> Unit
 ) {
     var name by rememberSaveable(item.id) { mutableStateOf(item.name) }
     var weightText by rememberSaveable(item.id) { mutableStateOf(item.weight.toString()) }
@@ -317,19 +330,11 @@ private fun EditMealItemDialog(
             }
         },
         dismissButton = {
-            Row {
-                TextButton(
-                    onClick = onDelete,
-                    modifier = Modifier.testTag("calorie.item.edit.delete")
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
-                TextButton(
+            TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.testTag("calorie.item.edit.cancel")
                 ) {
                     Text(stringResource(R.string.cancel))
-                }
             }
         }
     )

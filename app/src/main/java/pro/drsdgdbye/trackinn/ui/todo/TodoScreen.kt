@@ -1,7 +1,6 @@
 package pro.drsdgdbye.trackinn.ui.todo
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,22 +32,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -169,50 +160,9 @@ private fun TaskItem(
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val color = if (task.isDone) completedColor else deadlineColor(task.dueDate, task.dueTime, safeColor, warningColor, dangerColor)
 
-    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val toggleDirection = if (ltr) SwipeToDismissBoxValue.StartToEnd else SwipeToDismissBoxValue.EndToStart
-    val toggle = androidx.compose.runtime.rememberUpdatedState(onToggle)
-    val delete = androidx.compose.runtime.rememberUpdatedState(onDelete)
-    val threshold: (Float) -> Float = { it * 0.5f }
-    val swipeState = rememberSwipeToDismissBoxState(positionalThreshold = threshold, confirmValueChange = { target ->
-        when (target) {
-            SwipeToDismissBoxValue.Settled -> true
-            else -> {
-                if (target == toggleDirection) toggle.value() else delete.value()
-                false
-            }
-        }
-    })
-    var swipeWidth by remember { mutableStateOf(0) }
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(swipeState, haptics) {
-        snapshotFlow { swipeWidth > 0 && abs(swipeState.requireOffset()) >= threshold(swipeWidth.toFloat()) }
-            .collect { reached -> if (reached) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
-    }
     val toggleLabel = stringResource(if (task.isDone) R.string.task_reopen else R.string.task_complete)
     val deleteLabel = stringResource(R.string.task_delete)
-    val colors = MaterialTheme.colorScheme
-    SwipeToDismissBox(
-        state = swipeState,
-        modifier = Modifier.clip(MaterialTheme.shapes.medium).onSizeChanged { swipeWidth = it.width },
-        gesturesEnabled = !isDragging,
-        backgroundContent = {
-            val direction = swipeState.dismissDirection
-            if (direction != SwipeToDismissBoxValue.Settled) {
-                val completing = direction == toggleDirection
-                Box(
-                    Modifier.fillMaxSize().background(if (completing) colors.success else colors.error).padding(horizontal = PageInset),
-                    contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
-                ) {
-                    Icon(
-                        if (completing) Icons.Outlined.CheckCircle else Icons.Outlined.Delete,
-                        contentDescription = null,
-                        tint = if (completing) colors.surface else colors.onError
-                    )
-                }
-            }
-        }
-    ) { Row(
+    SwipeActionRow(Icons.Outlined.CheckCircle, onToggle, onDelete, enabled = !isDragging) { Row(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("todo.task.${task.id}.item")
