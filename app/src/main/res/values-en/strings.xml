@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="meal_item_edit">Edit portion</string>
+    <string name="meal_item_delete_title">Delete portion?</string>
+    <string name="meal_item_delete_message">Remove “%s” from this meal?</string>
     <string name="share_tasks_disabled">Enable Tasks in Settings to add tasks through Share.</string>
     <string name="share_task_replace_title">Replace task text?</string>
     <string name="share_task_replace_message">There is already a draft. Keep it or use the shared text. The date and time will stay the same.</string>
@@ -191,6 +194,8 @@
     <string name="task_select_time">Select time</string>
     <string name="task_add_to_calendar">Add to Google Calendar</string>
     <string name="task_delete">Delete task</string>
+    <string name="task_delete_confirm_title">Delete task?</string>
+    <string name="task_delete_confirm_message">Remove “%s” from the task list?</string>
     <string name="task_complete">Mark complete</string>
     <string name="task_reopen">Mark incomplete</string>
     <string name="todo_clear_completed">Clear completed</string>

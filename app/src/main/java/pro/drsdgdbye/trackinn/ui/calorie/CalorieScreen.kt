@@ -97,6 +97,7 @@ fun CalorieScreen(
     val progress = if (caloriesDailyGoal > 0) totalCalories.toFloat() / caloriesDailyGoal else 0f
 
     var editingItem by remember { mutableStateOf<MealItem?>(null) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(
         topBar = {
@@ -161,12 +162,33 @@ fun CalorieScreen(
                         mealType = type,
                         meal = meal,
                         onAddClick = { onAddMealClick(type, today) },
-                         onItemClick = { editingItem = it },
-                         onItemDelete = viewModel::deleteItem
+                        onItemEdit = { editingItem = it },
+                        onItemDelete = { pendingDeleteId = it }
                     )
                 }
             }
         }
+    }
+
+    meals.asSequence().flatMap { it.items.asSequence() }.firstOrNull { it.id == pendingDeleteId }?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text(stringResource(R.string.meal_item_delete_title)) },
+            text = { Text(stringResource(R.string.meal_item_delete_message, item.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDeleteId = null
+                    viewModel.deleteItem(item.id)
+                }, modifier = Modifier.testTag("calorie.item.delete.confirm")) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }, modifier = Modifier.testTag("calorie.item.delete.cancel")) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 
     editingItem?.let { item ->
@@ -187,7 +209,7 @@ private fun MealSection(
     mealType: String,
     meal: pro.drsdgdbye.trackinn.domain.calorie.model.MealWithItems?,
     onAddClick: () -> Unit,
-    onItemClick: (MealItem) -> Unit,
+    onItemEdit: (MealItem) -> Unit,
     onItemDelete: (Long) -> Unit
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
@@ -229,7 +251,7 @@ private fun MealSection(
 
         meal.items.forEachIndexed { index, item ->
             key(item.id) {
-                MealItemRow(item, onEdit = { onItemClick(item) }, onDelete = { onItemDelete(item.id) })
+                MealItemRow(item, onEdit = { onItemEdit(item) }, onDelete = { onItemDelete(item.id) })
             }
             if (index < meal.items.lastIndex) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -241,14 +263,19 @@ private fun MealSection(
 @Composable
 private fun MealItemRow(item: MealItem, onEdit: () -> Unit, onDelete: () -> Unit) {
     val deleteLabel = stringResource(R.string.delete)
+    val editLabel = stringResource(R.string.meal_item_edit)
     SwipeActionRow(Icons.Outlined.Edit, onEdit, onDelete) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("calorie.item.${item.id}.row")
                     .cardSurface()
-                    .clickable(onClick = onEdit)
-                    .semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true }) }
+                    .semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(editLabel) { onEdit(); true },
+                            CustomAccessibilityAction(deleteLabel) { onDelete(); true }
+                        )
+                    }
                     .padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically

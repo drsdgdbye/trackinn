@@ -80,6 +80,27 @@ fun TodoScreen(
         sharedText = sharedText, onShareConsumed = onShareConsumed
     )
     val tasks by viewModel.tasks.collectAsState()
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    tasks.firstOrNull { it.id == pendingDeleteId }?.let { task ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text(stringResource(R.string.task_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.task_delete_confirm_message, task.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDeleteId = null
+                    viewModel.deleteTask(task)
+                }, modifier = Modifier.testTag("todo.task.delete.confirm")) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }, modifier = Modifier.testTag("todo.task.delete.cancel")) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
     val colors = MaterialTheme.colorScheme
     val completedColor = colors.onSurfaceVariant
     val safeColor = colors.onSurface
@@ -126,7 +147,7 @@ fun TodoScreen(
                         TaskItem(
                             task = task,
                             onToggle = { viewModel.toggleDone(task) },
-                            onDelete = { viewModel.deleteTask(task) },
+                            onDelete = { pendingDeleteId = task.id },
                             onClick = { onTaskClick(task.id) },
                             completedColor = completedColor,
                             safeColor = safeColor,

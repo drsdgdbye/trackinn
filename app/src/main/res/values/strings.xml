@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="meal_item_edit">Редактировать порцию</string>
+    <string name="meal_item_delete_title">Удалить порцию?</string>
+    <string name="meal_item_delete_message">Удалить «%s» из приёма пищи?</string>
     <string name="share_tasks_disabled">Включите раздел «Задачи» в настройках, чтобы добавлять задачи через «Поделиться».</string>
     <string name="share_task_replace_title">Заменить текст задачи?</string>
     <string name="share_task_replace_message">В форме уже есть черновик. Можно оставить его или подставить полученный текст. Дата и время сохранятся.</string>
@@ -191,6 +194,8 @@
     <string name="task_select_time">Выбрать время</string>
     <string name="task_add_to_calendar">Добавить в Google Calendar</string>
     <string name="task_delete">Удалить задачу</string>
+    <string name="task_delete_confirm_title">Удалить задачу?</string>
+    <string name="task_delete_confirm_message">Удалить «%s» из списка задач?</string>
     <string name="task_complete">Отметить выполненной</string>
     <string name="task_reopen">Вернуть в активные</string>
     <string name="todo_clear_completed">Удалить выполненные</string>
