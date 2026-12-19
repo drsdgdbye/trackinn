@@ -117,6 +117,10 @@ class DomainTest {
         assertTrue(parseBackup(legacy.toString(), gson).weightEntries.isEmpty())
         val invalid = backup.copy(settings = mapOf("theme" to "unknown"))
         assertTrue(runCatching { parseBackup(gson.toJson(invalid), gson) }.isFailure)
+        val themed = backup.copy(settings = mapOf("theme" to "SYSTEM", "color_theme" to "BASIL"))
+        assertEquals(themed.settings, parseBackup(gson.toJson(themed), gson).settings)
+        val badPalette = backup.copy(settings = mapOf("color_theme" to "unknown"))
+        assertTrue(runCatching { parseBackup(gson.toJson(badPalette), gson) }.isFailure)
         assertTrue(runCatching { parseBackup("{}", gson) }.isFailure)
     }
 

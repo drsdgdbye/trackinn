@@ -18,6 +18,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 object SettingsKeys {
     val CALORIES_DAILY_GOAL = intPreferencesKey("calories_daily_goal")
     val THEME = stringPreferencesKey("theme")
+    val COLOR_THEME = stringPreferencesKey("color_theme")
     val LANGUAGE = stringPreferencesKey("language")
     val MODULE_TODO = booleanPreferencesKey("module_todo")
     val MODULE_CALORIES = booleanPreferencesKey("module_calories")
@@ -36,6 +37,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
     override val settings = context.dataStore.data.map {
         AppSettings(
             caloriesDailyGoal = it[SettingsKeys.CALORIES_DAILY_GOAL] ?: defaults.caloriesDailyGoal,
+            colorTheme = ColorTheme.entries.find { theme -> theme.name == it[SettingsKeys.COLOR_THEME] }
+                ?: defaults.colorTheme,
             theme = when (it[SettingsKeys.THEME]) {
                 "LIGHT" -> ThemeMode.LIGHT
                 "DARK" -> ThemeMode.DARK
@@ -53,6 +56,10 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
 
     override suspend fun setCaloriesDailyGoal(goal: Int) {
         context.dataStore.edit { it[SettingsKeys.CALORIES_DAILY_GOAL] = goal }
+    }
+
+    override suspend fun setColorTheme(theme: ColorTheme) {
+        context.dataStore.edit { it[SettingsKeys.COLOR_THEME] = theme.name }
     }
 
     override suspend fun setTheme(mode: ThemeMode) {

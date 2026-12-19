@@ -12,18 +12,21 @@ import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.backup.usecase.ExportBackupUseCase
 import pro.drsdgdbye.trackinn.domain.backup.usecase.ImportProductsUseCase
 import pro.drsdgdbye.trackinn.domain.backup.usecase.RestoreBackupUseCase
+import pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 import pro.drsdgdbye.trackinn.domain.settings.usecase.DisableModuleUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetCaloriesDailyGoalUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetLanguageUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetModuleEnabledUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetColorThemeUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetThemeUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetWeightTargetUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetWeightWeighInDayUseCase
 
 class SettingsViewModel(
     private val setThemeUseCase: SetThemeUseCase,
+    private val setColorThemeUseCase: SetColorThemeUseCase,
     private val setLanguageUseCase: SetLanguageUseCase,
     private val setWeightTargetUseCase: SetWeightTargetUseCase,
     private val setWeightWeighInDayUseCase: SetWeightWeighInDayUseCase,
@@ -37,6 +40,9 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     suspend fun setTheme(mode: ThemeMode) = setThemeUseCase(mode)
+    fun setColorTheme(theme: ColorTheme) {
+        viewModelScope.launch { setColorThemeUseCase(theme) }
+    }
     suspend fun setLanguage(lang: String?) = setLanguageUseCase(lang)
     suspend fun setWeightTarget(target: Float) = setWeightTargetUseCase(target)
     suspend fun setWeightWeighInDay(day: Int) = setWeightWeighInDayUseCase(day)
@@ -94,6 +100,7 @@ class SettingsViewModel(
                 val container = appContainer()
                 SettingsViewModel(
                     container.setTheme,
+                    container.setColorTheme,
                     container.setLanguage,
                     container.setWeightTarget,
                     container.setWeightWeighInDay,

@@ -157,10 +157,15 @@
     <string name="module_disable_weight_message">Все записи веса будут удалены, статистика обнулится. Это действие нельзя отменить.</string>
     <string name="module_disable_error">Не удалось отключить модуль. Попробуйте ещё раз.</string>
 
-    <string name="theme_label">Тема</string>
-    <string name="theme_light">Светлая</string>
-    <string name="theme_dark">Тёмная</string>
-    <string name="theme_system">Системная</string>
+    <string name="theme_label">Режим</string>
+    <string name="color_theme">Цветовая тема</string>
+    <string name="palette_pomegranate">Гранат</string>
+    <string name="palette_basil">Базилик</string>
+    <string name="palette_lavender">Лаванда</string>
+    <string name="palette_mocha">Мокко</string>
+    <string name="theme_light">Светлый</string>
+    <string name="theme_dark">Тёмный</string>
+    <string name="theme_system">Системный</string>
 
     <string name="language_label">Язык</string>
     <string name="language_system">Системный</string>

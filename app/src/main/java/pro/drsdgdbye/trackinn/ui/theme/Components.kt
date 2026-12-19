@@ -1,6 +1,6 @@
 package pro.drsdgdbye.trackinn.ui.theme
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,14 +45,16 @@ internal fun SectionBar(title: String, onSettings: () -> Unit, action: @Composab
     )
 }
 
+internal fun Modifier.paletteBackground(palette: TrackinnPalette) = background(palette.gradient).drawBehind {
+    val radius = minOf(30.dp.toPx(), size.height / 4)
+    val center = Offset(size.width - radius - 20.dp.toPx(), size.height / 2)
+    for (r in 0..6) drawCircle(Color.White.copy(alpha = .14f), radius * (1 + r * .4f), center, style = Stroke(1.dp.toPx()))
+}
+
 @Composable
 internal fun SummaryCard(label: String, value: String, icon: ImageVector, detail: String? = null, progress: Float? = null) {
     Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-        .background(Brush.linearGradient(listOf(Burgundy, BrandLight, Brand)))) {
-        Canvas(Modifier.matchParentSize()) {
-            val center = Offset(size.width - 50.dp.toPx(), size.height / 2)
-            for (r in 0..6) drawCircle(Color.White.copy(alpha = .14f), (30 + r * 12).dp.toPx(), center, style = Stroke(1.dp.toPx()))
-        }
+        .paletteBackground(LocalPalette.current)) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(label, color = Color.White, style = MaterialTheme.typography.bodyMedium)

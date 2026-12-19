@@ -157,7 +157,12 @@
     <string name="module_disable_weight_message">All weight entries will be deleted and stats reset. This action cannot be undone.</string>
     <string name="module_disable_error">Failed to disable the module. Please try again.</string>
 
-    <string name="theme_label">Theme</string>
+    <string name="theme_label">Mode</string>
+    <string name="color_theme">Color theme</string>
+    <string name="palette_pomegranate">Pomegranate</string>
+    <string name="palette_basil">Basil</string>
+    <string name="palette_lavender">Lavender</string>
+    <string name="palette_mocha">Mocha</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>

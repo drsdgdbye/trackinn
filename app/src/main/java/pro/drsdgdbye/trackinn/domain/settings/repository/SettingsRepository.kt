@@ -7,6 +7,7 @@ interface SettingsRepository {
     val settings: Flow<AppSettings>
     suspend fun setCaloriesDailyGoal(goal: Int)
     suspend fun setTheme(mode: ThemeMode)
+    suspend fun setColorTheme(theme: ColorTheme)
     suspend fun setLanguage(lang: String?)
     suspend fun setModuleEnabled(module: String, enabled: Boolean)
     suspend fun setWeightTarget(target: Float)

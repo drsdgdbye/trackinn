@@ -105,7 +105,7 @@ fun TodoScreen(
     val completedColor = colors.onSurfaceVariant
     val safeColor = colors.onSurface
     val warningColor = colors.warning
-    val dangerColor = colors.primary
+    val dangerColor = colors.danger
 
     val listState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->

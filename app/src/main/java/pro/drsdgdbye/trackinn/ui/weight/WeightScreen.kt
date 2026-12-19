@@ -198,7 +198,7 @@ private fun WeightEntryItem(
                     fontWeight = FontWeight.Medium
                 )
                 if (delta != null) {
-                    val deltaColor = if (delta < 0) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.primary
+                    val deltaColor = if (delta < 0) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.danger
                     Text(
                         text = formatDelta(delta),
                         style = MaterialTheme.typography.bodyMedium,

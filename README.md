@@ -1,6 +1,6 @@
 # <img src="screenshots/icon.png" width="40" alt="" /> TrackInn
 
-[![Release v1.3.5](https://img.shields.io/badge/release-v1.3.5-E02639)](https://github.com/drsdgdbye/trackinn/releases/tag/v1.3.5)
+[![Latest release](https://img.shields.io/github/v/release/drsdgdbye/trackinn?color=E02639)](https://github.com/drsdgdbye/trackinn/releases/latest)
 ![API Level](https://img.shields.io/badge/API-28-orange)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple)
 ![License](https://img.shields.io/badge/license-WTFPL-red)
@@ -9,19 +9,25 @@ TrackInn is an offline-first Android app that combines a task tracker, calorie c
 
 ## What it does
 
-TrackInn is built around four independent modules that can be enabled or disabled individually. The app is fully bilingual (English and Russian) and supports light, dark, and system themes.
+TrackInn is built around four independent modules that can be enabled or disabled individually. The app is available in English and Russian.
 
 ### Todo
 
 A simple task list with manual ordering. Tasks can be reordered via drag-and-drop. Each task optionally has a deadline (date + time), and the text color gradually shifts from the theme’s text color to amber and red as the deadline approaches. Tasks can be added to Google Calendar with one tap. A top bar provides quick access to clear all completed tasks.
 
+Swipe right to complete or reopen a task, or left to delete it after confirmation. Share text or a link from another Android app to open a new task draft in TrackInn. If a draft is already open, you can keep editing it or replace its text.
+
 ### Calorie tracker
 
 Track meals across four categories: breakfast, lunch, snack, dinner. The app maintains a local product database with per-100g nutritional values (calories, protein, fat, carbs) and supports composite dishes — recipes made of multiple ingredients with automatic calorie calculation. A built-in product editor lets you manage your food database. The daily summary shows progress toward your calorie goal and how many calories you’re over it. The diary and statistics share a color-coded breakdown of protein, fat and carbs. A statistics screen provides a dashboard with daily/weekly/monthly summaries, bar charts, and a GitHub-style heatmap calendar.
 
-#### JSON product import
+Swipe right on a meal entry to edit its name or portion size without changing the catalog product. Swipe left to delete the entry after confirmation.
+
+#### Barcode lookup
 
 Packaged foods can be scanned from the product catalog, meal diary, or recipe editor. Scan an EAN-13, EAN-8, or UPC-A barcode, or enter its digits manually. TrackInn searches the local catalog first and queries [Open Food Facts](https://world.openfoodfacts.org/) only when the code is missing locally. Review online values against the label before saving. Camera frames stay on the device. Open Food Facts data is available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+
+#### JSON product import
 
 Products can be imported from a JSON file. The JSON must contain an array of product objects. Example:
 
@@ -72,7 +78,9 @@ A configurable meditation timer with a circular progress ring and checkpoint mar
 
 ### Settings and customization
 
-The light and dark themes define status colors automatically. Modules can be toggled on or off; when disabling a module, the app warns and offers to wipe its history. All data can be exported to and imported from JSON.
+Open **Settings → Appearance → Color theme** to choose Pomegranate (default), Basil, Lavender, or Mocha. The palette applies immediately to headers, controls, navigation, and charts. Choose Light, Dark, or System mode separately. Your palette is saved and included in JSON backups.
+
+Modules can be toggled on or off; disabling a module requires confirmation because it clears that module’s history. App data can be exported and restored as JSON.
 
 ## Installation
 
@@ -86,6 +94,12 @@ The light and dark themes define status colors automatically. Modules can be tog
 ## Screenshots
 
 Captured on a Nothing A015 with TrackInn set to English.
+
+### Color palettes
+
+Pomegranate, Basil, Lavender, and Mocha from left to right, in light and dark mode.
+
+![Four TrackInn color palettes in light and dark mode](screenshots/en-color-themes.png)
 
 ### Light and dark themes
 

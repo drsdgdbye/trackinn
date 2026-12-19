@@ -115,7 +115,7 @@ class MainActivity : AppCompatActivity() {
                 LocalContext provides localizedContext,
                 LocalActivityResultRegistryOwner provides this@MainActivity
             ) {
-                TrackinnTheme(darkTheme = darkTheme) {
+                TrackinnTheme(darkTheme = darkTheme, colorTheme = settings.colorTheme) {
                     TrackinnRoot(settings, sharedTaskText) { sharedTaskText = null }
                 }
             }

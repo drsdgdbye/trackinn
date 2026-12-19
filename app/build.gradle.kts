@@ -14,8 +14,8 @@ android {
         applicationId = "pro.drsdgdbye.trackinn"
         minSdk = 28
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.3.5"
+        versionCode = 10
+        versionName = "1.3.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -6,9 +6,12 @@ import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -20,6 +23,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -31,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.settings.model.AppSettings
+import pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 import pro.drsdgdbye.trackinn.ui.theme.*
 
@@ -145,6 +153,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     scope.launch { settingsViewModel.setLanguage(it) }
                 }
             }
+            ColorThemePicker(settings.colorTheme, settingsViewModel::setColorTheme)
             SettingsGroup(R.string.settings_modules) {
                 fun toggle(id: String, enabled: Boolean) {
                     if (enabled) settingsViewModel.enable(id) else settingsViewModel.requestDisable(id)
@@ -228,6 +237,34 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     }
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun ColorThemePicker(current: ColorTheme, onSelect: (ColorTheme) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val shape = MaterialTheme.shapes.medium
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+        Text(stringResource(R.string.color_theme), style = MaterialTheme.typography.titleMedium)
+        ColorTheme.entries.chunked(2).forEach { themes ->
+            Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+                themes.forEach { theme ->
+                    val selected = theme == current
+                    val outline = if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier
+                    Row(Modifier.weight(1f).then(outline).padding(4.dp).clip(shape).paletteBackground(theme.palette)
+                        .selectable(selected, role = Role.RadioButton) {
+                            if (!selected) {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onSelect(theme)
+                            }
+                        }.heightIn(min = 72.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(theme.palette.label), Modifier.weight(1f), color = Color.White,
+                            style = MaterialTheme.typography.titleSmall)
+                        if (selected) Icon(Icons.Outlined.CheckCircle, null, tint = Color.White)
+                    }
+                }
+            }
         }
     }
 }

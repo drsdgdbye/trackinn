@@ -5,6 +5,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,9 +28,13 @@ class SharedTaskTest {
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             compose.onNodeWithText("https://example.com/trackinn-test").assertIsDisplayed()
             scenario.onActivity { activity ->
-                activity.startActivity(Intent(intent).putExtra(Intent.EXTRA_TEXT, "Second shared text"))
+                // ActivityScenario добавляет флаги запуска, которые нельзя переносить на повторную отправку.
+                activity.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(context.packageName)
+                    .putExtra(Intent.EXTRA_TEXT, "Second shared text"))
             }
-            compose.onNodeWithTag("task.share.keep").assertIsDisplayed().performClick()
+            val keepEditing = compose.onNodeWithTag("task.share.keep")
+            compose.waitUntil(timeoutMillis = 5_000) { keepEditing.isDisplayed() }
+            keepEditing.performClick()
             compose.onNodeWithText("https://example.com/trackinn-test").assertIsDisplayed()
         }
     }

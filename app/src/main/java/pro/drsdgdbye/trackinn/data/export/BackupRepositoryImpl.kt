@@ -14,6 +14,7 @@ import pro.drsdgdbye.trackinn.data.db.entity.CompositeDishIngredientEntity
 import pro.drsdgdbye.trackinn.data.db.entity.MealItemEntity
 import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import pro.drsdgdbye.trackinn.domain.backup.repository.BackupRepository
+import pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 import pro.drsdgdbye.trackinn.domain.settings.repository.SettingsRepository
 
@@ -44,6 +45,7 @@ class BackupRepositoryImpl(
         val settings = mapOf(
             "calories_daily_goal" to preferences.caloriesDailyGoal,
             "theme" to preferences.theme.name,
+            "color_theme" to preferences.colorTheme.name,
             "language" to preferences.language,
             "module_todo" to preferences.moduleTodo,
             "module_calories" to preferences.moduleCalories,
@@ -99,6 +101,9 @@ class BackupRepositoryImpl(
             // shortcut: DataStore вне транзакции Room; для общего отката потребуется журнал восстановления.
             data.settings["calories_daily_goal"]?.let {
                 settingsRepository.setCaloriesDailyGoal((it as Double).toInt())
+            }
+            data.settings["color_theme"]?.let {
+                settingsRepository.setColorTheme(ColorTheme.valueOf(it as String))
             }
             data.settings["theme"]?.let {
                 settingsRepository.setTheme(ThemeMode.valueOf(it as String))
@@ -181,6 +186,7 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
         if (value == null) continue
         when (key) {
             "theme" -> ThemeMode.valueOf(value as String)
+            "color_theme" -> ColorTheme.valueOf(value as String)
             "language" -> require(value is String)
             "calories_daily_goal", "weight_target", "weight_weigh_in_day" -> require(value is Number)
             "module_todo", "module_calories", "module_meditation", "module_weight" -> require(value is Boolean)
