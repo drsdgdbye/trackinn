@@ -2,6 +2,10 @@
 
 Автономное Android-приложение: задачи, питание, медитация и вес. Один модуль `:app`, исходники в `app/src/main/java/pro/drsdgdbye/trackinn/`. Версии SDK и параметры сборки смотри в `app/build.gradle.kts`, зависимости — в `gradle/libs.versions.toml`.
 
+## CodeGraph
+
+Каждую задачу по анализу или изменению кода начинай с CodeGraph, до текстового поиска и чтения исходников. При наличии `.codegraph/` используй MCP `codegraph_explore` с корнем проекта в `projectPath` или `codegraph explore "запрос"` из корня. Если индекса нет, для его создания выполни `codegraph init` с разрешения пользователя.
+
 ## Как выбрать навыки
 
 До изменения кода прочитай [mobile-core](.agents/skills/mobile-core/SKILL.md) и все применимые навыки целиком, один раз за задачу:

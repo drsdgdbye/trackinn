@@ -1,6 +1,13 @@
 package pro.drsdgdbye.trackinn.ui.todo
 
-import androidx.compose.foundation.clickable
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -183,15 +190,27 @@ private fun TaskItem(
 
     val toggleLabel = stringResource(if (task.isDone) R.string.task_reopen else R.string.task_complete)
     val deleteLabel = stringResource(R.string.task_delete)
+    val copyLabel = stringResource(R.string.task_copy)
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    fun copyTitle() {
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText(copyLabel, task.title))
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        if (Build.VERSION.SDK_INT < 33) {
+            Toast.makeText(context, R.string.task_copied, Toast.LENGTH_SHORT).show()
+        }
+    }
     SwipeActionRow(Icons.Outlined.CheckCircle, onToggle, onDelete, enabled = !isDragging) { Row(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("todo.task.${task.id}.item")
             .cardSurface()
             .then(reorderModifier)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onDoubleClick = ::copyTitle)
             .semantics {
                 customActions = listOf(
+                    CustomAccessibilityAction(copyLabel) { copyTitle(); true },
                     CustomAccessibilityAction(toggleLabel) { onToggle(); true },
                     CustomAccessibilityAction(deleteLabel) { onDelete(); true }
                 )

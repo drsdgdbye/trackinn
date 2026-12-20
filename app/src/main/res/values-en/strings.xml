@@ -199,6 +199,8 @@
     <string name="task_select_time">Select time</string>
     <string name="task_add_to_calendar">Add to Google Calendar</string>
     <string name="task_delete">Delete task</string>
+    <string name="task_copy">Copy text</string>
+    <string name="task_copied">Text copied</string>
     <string name="task_delete_confirm_title">Delete task?</string>
     <string name="task_delete_confirm_message">Remove “%s” from the task list?</string>
     <string name="task_complete">Mark complete</string>

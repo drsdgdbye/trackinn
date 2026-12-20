@@ -199,6 +199,8 @@
     <string name="task_select_time">Выбрать время</string>
     <string name="task_add_to_calendar">Добавить в Google Calendar</string>
     <string name="task_delete">Удалить задачу</string>
+    <string name="task_copy">Копировать текст</string>
+    <string name="task_copied">Текст скопирован</string>
     <string name="task_delete_confirm_title">Удалить задачу?</string>
     <string name="task_delete_confirm_message">Удалить «%s» из списка задач?</string>
     <string name="task_complete">Отметить выполненной</string>
