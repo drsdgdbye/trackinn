@@ -1,6 +1,5 @@
 package pro.drsdgdbye.trackinn.ui.calorie
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,9 +33,10 @@ internal fun NutritionPanel(value: Nutrients) {
 }
 
 @Composable
-internal fun FoodRow(food: Food, detail: String, tag: String, onClick: () -> Unit) {
+internal fun FoodRow(card: FoodCard, detail: String, tag: String, onClick: () -> Unit) {
+    val food = card.food
     val nutrients = food.portion(100)
-    Column(Modifier.fillMaxWidth().cardSurface().testTag(tag).clickable(onClick = onClick).padding(PageInset),
+    Column(Modifier.fillMaxWidth().cardSurface().testTag(tag).foodActions(card, onClick).padding(PageInset),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CardGap)) {
             Text(food.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -52,7 +52,7 @@ internal fun FoodRow(food: Food, detail: String, tag: String, onClick: () -> Uni
 
 @Composable
 internal fun RecipeRow(recipe: Recipe, tag: String, onClick: () -> Unit) {
-    FoodRow(recipe.food, dishTypeLabel(recipe.dish.dishType) + "  ·  " +
+    FoodRow(FoodCard(recipe), dishTypeLabel(recipe.dish.dishType) + "  ·  " +
         stringResource(R.string.ingredient_count, recipe.ingredients.size), tag, onClick)
 }
 
@@ -121,7 +121,7 @@ internal fun FoodPicker(
             if (filter != R.string.dishes) {
                 items(products.take(page.limit), key = { it.id }) { product ->
                     val tag = if (ingredient) "dish.editor.search.result.${product.id}" else "addmeal.result.product.${product.id}"
-                    FoodRow(Food(product), product.category.orEmpty(), tag) { onProduct(product) }
+                    FoodRow(FoodCard(product), product.category.orEmpty(), tag) { onProduct(product) }
                 }
                 if (products.size > page.limit) item {
                     TextButton(search::more, Modifier.fillMaxWidth()) { Text(stringResource(R.string.more_products)) }

@@ -15,7 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.domain.calorie.model.Food
+import pro.drsdgdbye.trackinn.domain.calorie.model.FoodCard
 import pro.drsdgdbye.trackinn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,7 +50,7 @@ fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddC
     Scaffold(Modifier.imePadding(), topBar = {
         TopAppBar(title = { Text(stringResource(R.string.product_list)) }, navigationIcon = {
             IconButton(onBack, Modifier.testTag("product.list.back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-        })
+        }, actions = { PasteFoodButton() })
     }, bottomBar = {
         EditorBottomBar(if (empty && name.isNotEmpty()) stringResource(R.string.create_product_format, name)
             else stringResource(R.string.create_product), "product.list.add", add = true) { onAddClick(name) }
@@ -86,7 +86,7 @@ fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddC
             if (current == null) LinearProgressIndicator(Modifier.fillMaxWidth())
             LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(CardGap)) {
                 items(current?.products.orEmpty(), key = { it.id }) { product ->
-                    FoodRow(Food(product), product.category.orEmpty(), "product.list.item.${product.id}.row") { onProductClick(product.id) }
+                    FoodRow(FoodCard(product), product.category.orEmpty(), "product.list.item.${product.id}.row") { onProductClick(product.id) }
                 }
                 if (current?.more == true) item {
                     LaunchedEffect(current.products.size) { viewModel.more() }

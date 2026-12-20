@@ -39,7 +39,7 @@ fun DishListScreen(onBack: () -> Unit, onAddClick: () -> Unit, onDishClick: (Lon
             IconButton(onBack, Modifier.testTag("dish.list.back")) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
             }
-        })
+        }, actions = { PasteFoodButton() })
     }, bottomBar = { EditorBottomBar(stringResource(R.string.create_dish), "dish.list.add", add = true, onClick = onAddClick) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = PageInset)) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("dish.list.search"), singleLine = true,

@@ -12,6 +12,9 @@ data class ProductName(val id: Long, val name: String)
 
 @Dao
 interface ProductDao {
+    @Query("SELECT id, name FROM products ORDER BY id")
+    suspend fun importNames(): List<ProductName>
+
     @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
     suspend fun byBarcode(barcode: String): ProductEntity?
 

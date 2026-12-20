@@ -32,6 +32,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import pro.drsdgdbye.trackinn.domain.settings.model.AppSettings
+import pro.drsdgdbye.trackinn.domain.calorie.model.isFoodCard
+import pro.drsdgdbye.trackinn.ui.calorie.FoodImportSheet
+import pro.drsdgdbye.trackinn.ui.calorie.foodImportModel
 import pro.drsdgdbye.trackinn.ui.calorie.AddMealScreen
 import pro.drsdgdbye.trackinn.ui.calorie.AddMealViewModel
 import pro.drsdgdbye.trackinn.ui.calorie.CalorieHistoryScreen
@@ -98,9 +101,16 @@ fun TrackinnRoot(settings: AppSettings, sharedTaskText: String?, onShareConsumed
     val mainRoutes = listOf(Screen.Todo.route, Screen.Calorie.route, Screen.Meditation.route, Screen.Weight.route)
     val context = LocalContext.current
     val tasksDisabled = stringResource(R.string.share_tasks_disabled)
-    LaunchedEffect(sharedTaskText, currentRoute, moduleTodo) {
+    val foodImport = foodImportModel()
+    val card = sharedTaskText?.let(::isFoodCard) == true
+    FoodImportSheet(foodImport)
+    LaunchedEffect(sharedTaskText, currentRoute, moduleTodo, moduleCalories) {
         if (sharedTaskText == null || currentRoute == null) return@LaunchedEffect
-        if (!moduleTodo) {
+        if (card) {
+            if (moduleCalories) foodImport.open(sharedTaskText)
+            else Toast.makeText(context, R.string.card_disabled, Toast.LENGTH_LONG).show()
+            onShareConsumed()
+        } else if (!moduleTodo) {
             Toast.makeText(context, tasksDisabled, Toast.LENGTH_LONG).show()
             onShareConsumed()
         } else if (currentRoute != Screen.Todo.route) {
@@ -158,7 +168,7 @@ fun TrackinnRoot(settings: AppSettings, sharedTaskText: String?, onShareConsumed
             composable(Screen.Todo.route) {
                 val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModel.Factory)
                 TodoScreen(
-                    sharedText = sharedTaskText.takeIf { moduleTodo && currentRoute == Screen.Todo.route },
+                    sharedText = sharedTaskText.takeIf { !card && moduleTodo && currentRoute == Screen.Todo.route },
                     onShareConsumed = onShareConsumed,
                     onSettings = { navController.navigate(Screen.Settings.route) },
                     onTaskClick = { taskId -> navController.navigate(Screen.TaskDetail.createRoute(taskId)) },

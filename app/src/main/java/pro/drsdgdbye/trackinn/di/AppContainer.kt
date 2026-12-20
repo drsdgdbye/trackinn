@@ -24,6 +24,10 @@ class AppContainer(context: Context) {
     private val mealRepository by lazy { MealRepositoryImpl(db.mealDao()) }
 
     private val productRepository by lazy { ProductRepositoryImpl(db.productDao()) }
+    private val foodCards by lazy { FoodCardRepositoryImpl(db) }
+    val exportFoodCard by lazy { ExportFoodCardUseCase() }
+    val previewFoodCard by lazy { PreviewFoodCardUseCase(foodCards) }
+    val importFoodCard by lazy { ImportFoodCardUseCase(foodCards) }
 
     private val compositeDishRepository by lazy {
         CompositeDishRepositoryImpl(db)
