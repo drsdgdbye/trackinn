@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -133,7 +135,8 @@ internal fun HistoryBars(dates: List<LocalDate>, points: List<Double>, period: S
 }
 
 @Composable
-internal fun HistoryCalendar(days: List<LocalDate>, levels: List<Int>, descriptions: List<String>, palette: List<Color>) {
+internal fun HistoryCalendar(days: List<LocalDate>, levels: List<Int>, descriptions: List<String>, palette: List<Color>,
+                             selected: Int? = null, onSelect: ((Int) -> Unit)? = null) {
     val scroll = rememberScrollState()
     LaunchedEffect(days) { scroll.scrollTo(scroll.maxValue) }
     val weeks = (List<Int?>(days.first().dayOfWeek.value - 1) { null } + days.indices).chunked(7)
@@ -149,18 +152,25 @@ internal fun HistoryCalendar(days: List<LocalDate>, levels: List<Int>, descripti
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val size = if (year) 13.dp else (maxWidth - 24.dp) / 7
+        val size = if (year) (if (onSelect == null) 13.dp else 24.dp) else (maxWidth - 24.dp) / 7
         Column(Modifier.horizontalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             rows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEach { day ->
                         val level = day?.let { levels[it] } ?: 0
                         val description = day?.let { "${days[it]}: ${descriptions[it]}" }.orEmpty()
-                        Box(Modifier.width(size).height(if (year) size else 32.dp).semantics { contentDescription = description }
-                            .background(if (day == null) Color.Transparent else palette[level], RoundedCornerShape(5.dp)),
-                            contentAlignment = Alignment.Center) {
-                            if (day != null && !year) Text(days[day].dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium,
-                                color = if (palette[level].luminance() > .18f) Color.Black else Color.White)
+                         val action = if (day != null && onSelect != null) Modifier
+                             .clickable { onSelect(day) }.semantics { this.selected = day == selected }
+                         else Modifier
+                         val outline = if (day != null && day == selected) Modifier.border(2.dp,
+                             MaterialTheme.colorScheme.onSurface, RoundedCornerShape(5.dp)) else Modifier
+                         Box(Modifier.width(size).height(if (year) size else 32.dp).semantics { contentDescription = description }
+                             .then(action)
+                             .then(outline)
+                             .background(if (day == null) Color.Transparent else palette[level], RoundedCornerShape(5.dp)),
+                             contentAlignment = Alignment.Center) {
+                             if (day != null && (!year || day == selected)) Text(days[day].dayOfMonth.toString(), style = MaterialTheme.typography.labelMedium,
+                                 color = if (palette[level].luminance() > .18f) Color.Black else Color.White)
                         }
                     }
                 }

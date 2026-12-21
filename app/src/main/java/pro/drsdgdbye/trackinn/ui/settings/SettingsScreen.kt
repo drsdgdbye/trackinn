@@ -169,6 +169,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     KeyboardType.Number, { it.toIntOrNull()?.let { n -> n > 0 } == true }) {
                     scope.launch { settingsViewModel.setCaloriesDailyGoal(it.toInt()) }
                 }
+                MacroGoalSettings(settings.macroGoal, settings.caloriesDailyGoal, settingsViewModel::setMacroGoal)
                 val target = settings.weightTarget.toString().removeSuffix(".0")
                 GoalRow(Icons.Outlined.Flag, R.string.mass_goal, "settings.weight.target", target,
                     if (settings.weightTarget == 0f) stringResource(R.string.goal_unset)

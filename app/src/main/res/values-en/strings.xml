@@ -405,4 +405,29 @@
     <string name="card_units">Units differ. Save as a separate product.</string>
     <string name="card_no_code">Barcode already in use. The copy will be saved without it.</string>
     <string name="card_product_conflict">Save a separate product or cancel to keep your own.</string>
+    <string name="macro_goal">Macro targets</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_fat">Fat</string>
+    <string name="macro_carbs">Carbs</string>
+    <string name="macro_grams">%s g</string>
+    <string name="macro_grams_pair">%1$s / %2$s g</string>
+    <string name="macro_total">Total: %d%%</string>
+    <string name="macro_fill">Fill in all three fields</string>
+    <string name="macro_add_percent">Distribute the remaining %d%%</string>
+    <string name="macro_remove_percent">Reduce the total by %d%%</string>
+    <string name="macro_balance">Macro balance</string>
+    <string name="macro_current_settings" formatted="false">Based on current settings. Meeting the goal requires 60–100% of daily calories.</string>
+    <string name="macro_target">Target</string>
+    <string name="macro_actual">Actual</string>
+    <string name="macro_delta">Change</string>
+    <string name="macro_percent">%s%%</string>
+    <string name="macro_points">%s pp</string>
+    <string name="macro_max_delta">Largest deviation: %s pp</string>
+    <string name="macro_achieved_days">Goal met on %1$d of %2$d days</string>
+    <string name="macro_outside_energy">Outside calorie range</string>
+    <string name="macro_low_energy">Below calorie range</string>
+    <string name="macro_high_energy">Above calorie range</string>
+    <string name="macro_in_progress">In progress</string>
+    <string name="macro_no_macros">No macro data</string>
+    <string name="macro_no_entries">No data for this day</string>
 </resources>

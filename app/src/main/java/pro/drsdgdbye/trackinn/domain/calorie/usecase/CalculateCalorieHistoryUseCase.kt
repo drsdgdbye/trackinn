@@ -6,6 +6,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
+import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
 
 data class CalorieHistory(
     val dashboard: DashboardStats,
@@ -13,7 +14,8 @@ data class CalorieHistory(
     val goal: Int,
     val chart: List<DailyStat>,
     val daily: List<DailyStat>,
-    val days: List<DaySummary>
+    val days: List<DaySummary>,
+    val macros: MacroHistory?
 )
 
 class CalculateCalorieHistoryUseCase {
@@ -22,9 +24,10 @@ class CalculateCalorieHistoryUseCase {
         goal: Int,
         period: StatsPeriod,
         filterStart: Long?,
-        filterEnd: Long?
+        filterEnd: Long?,
+        macroGoal: MacroGoal,
+        now: LocalDate = LocalDate.now()
     ): CalorieHistory {
-        val now = LocalDate.now()
         val zone = ZoneId.systemDefault()
         val start = filterStart?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
         val end = filterEnd?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
@@ -48,6 +51,7 @@ class CalculateCalorieHistoryUseCase {
                 )
             }
             .sortedByDescending { it.date }
-        return CalorieHistory(dashboard, period, goal, chart, daily, days)
+        val macros = if (macroGoal.enabled) macroHistory(daily, logged.keys, now, goal, macroGoal) else null
+        return CalorieHistory(dashboard, period, goal, chart, daily, days, macros)
     }
 }

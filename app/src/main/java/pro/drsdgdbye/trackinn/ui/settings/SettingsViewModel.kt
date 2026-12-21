@@ -13,10 +13,12 @@ import pro.drsdgdbye.trackinn.domain.backup.usecase.ExportBackupUseCase
 import pro.drsdgdbye.trackinn.domain.backup.usecase.ImportProductsUseCase
 import pro.drsdgdbye.trackinn.domain.backup.usecase.RestoreBackupUseCase
 import pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme
+import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 import pro.drsdgdbye.trackinn.domain.settings.usecase.DisableModuleUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetCaloriesDailyGoalUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetMacroGoalUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetLanguageUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetModuleEnabledUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetColorThemeUseCase
@@ -31,6 +33,7 @@ class SettingsViewModel(
     private val setWeightTargetUseCase: SetWeightTargetUseCase,
     private val setWeightWeighInDayUseCase: SetWeightWeighInDayUseCase,
     private val setCaloriesDailyGoalUseCase: SetCaloriesDailyGoalUseCase,
+    private val setMacroGoalUseCase: SetMacroGoalUseCase,
     observeSettings: ObserveSettingsUseCase,
     private val exportBackup: ExportBackupUseCase,
     private val restoreBackup: RestoreBackupUseCase,
@@ -47,6 +50,7 @@ class SettingsViewModel(
     suspend fun setWeightTarget(target: Float) = setWeightTargetUseCase(target)
     suspend fun setWeightWeighInDay(day: Int) = setWeightWeighInDayUseCase(day)
     suspend fun setCaloriesDailyGoal(goal: Int) = setCaloriesDailyGoalUseCase(goal)
+    fun setMacroGoal(goal: MacroGoal) { viewModelScope.launch { setMacroGoalUseCase(goal) } }
     val settings = observeSettings()
     suspend fun exportToJson() = exportBackup()
     suspend fun importFromJson(json: String) = restoreBackup(json)
@@ -105,6 +109,7 @@ class SettingsViewModel(
                     container.setWeightTarget,
                     container.setWeightWeighInDay,
                     container.setCaloriesDailyGoal,
+                    container.setMacroGoal,
                     container.observeSettings,
                     container.exportBackup,
                     container.restoreBackup,

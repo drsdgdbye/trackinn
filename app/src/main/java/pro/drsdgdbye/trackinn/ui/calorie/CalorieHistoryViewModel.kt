@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
+import java.time.LocalDate
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.*
 import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
@@ -18,11 +20,17 @@ class CalorieHistoryViewModel(
 ) : ViewModel() {
     private val period = MutableStateFlow(StatsPeriod.MONTH)
     private val filter = MutableStateFlow<Pair<Long?, Long?>>(null to null)
+    private val today = flow {
+        while (true) {
+            emit(LocalDate.now())
+            delay(30_000)
+        }
+    }.distinctUntilChanged()
     val dateFilter = filter.asStateFlow()
     val history = combine(
-        observeMealHistory(), observeSettings().map { it.caloriesDailyGoal }.distinctUntilChanged(), period, filter
-    ) { items, goal, selected, (start, end) ->
-        calculateHistory(items, goal, selected, start, end)
+        observeMealHistory(), observeSettings().map { it.caloriesDailyGoal to it.macroGoal }.distinctUntilChanged(), period, filter, today
+    ) { items, (goal, macros), selected, (start, end), date ->
+        calculateHistory(items, goal, selected, start, end, macros, date)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setPeriod(value: StatsPeriod) { period.value = value }

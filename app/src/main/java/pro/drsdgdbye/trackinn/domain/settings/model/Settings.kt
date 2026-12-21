@@ -5,6 +5,7 @@ enum class ColorTheme { POMEGRANATE, BASIL, LAVENDER, MOCHA }
 
 data class AppSettings(
     val caloriesDailyGoal: Int = 2000,
+    val macroGoal: MacroGoal = MacroGoal(),
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val colorTheme: ColorTheme = ColorTheme.POMEGRANATE,
     val language: String? = null,

@@ -76,6 +76,7 @@ class AppContainer(context: Context) {
     val deleteMealItem by lazy { DeleteMealItemUseCase(mealRepository) }
     val observeSettings by lazy { ObserveSettingsUseCase(settingsRepository) }
     val setCaloriesDailyGoal by lazy { SetCaloriesDailyGoalUseCase(settingsRepository) }
+    val setMacroGoal by lazy { SetMacroGoalUseCase(settingsRepository) }
     val setTheme by lazy { SetThemeUseCase(settingsRepository) }
     val setColorTheme by lazy { SetColorThemeUseCase(settingsRepository) }
     val setLanguage by lazy { SetLanguageUseCase(settingsRepository) }

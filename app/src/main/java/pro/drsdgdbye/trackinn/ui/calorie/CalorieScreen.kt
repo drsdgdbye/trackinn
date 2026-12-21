@@ -63,6 +63,7 @@ import java.util.Date
 import java.util.Locale
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.calorie.model.MealItem
+import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
 import pro.drsdgdbye.trackinn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +93,7 @@ fun CalorieScreen(
     val meals = daily.meals
     val today by viewModel.today.collectAsState()
     val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
-    val caloriesDailyGoal by viewModel.caloriesDailyGoal.collectAsState(initial = 2000)
+    val (caloriesDailyGoal, macroGoal) = viewModel.goals.collectAsState(initial = 2000 to MacroGoal()).value
     val (totalCalories, totalProtein, totalFat, totalCarbs) = daily.totals
     val progress = if (caloriesDailyGoal > 0) totalCalories.toFloat() / caloriesDailyGoal else 0f
 
@@ -136,7 +137,8 @@ fun CalorieScreen(
                     )
                     Spacer(Modifier.height(PageInset))
                     Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                        MacroBreakdown(totalProtein, totalFat, totalCarbs, showPercent = true)
+                        if (macroGoal.enabled) MacroGoalProgress(listOf(totalProtein, totalFat, totalCarbs), macroGoal, caloriesDailyGoal)
+                        else MacroBreakdown(totalProtein, totalFat, totalCarbs, showPercent = true)
                     }
                 }
                 item {

@@ -13,6 +13,10 @@ class SetCaloriesDailyGoalUseCase(private val repository: SettingsRepository) {
         repository.setCaloriesDailyGoal(goal)
 }
 
+class SetMacroGoalUseCase(private val repository: SettingsRepository) {
+    suspend operator fun invoke(goal: MacroGoal) = repository.setMacroGoal(goal)
+}
+
 class SetColorThemeUseCase(private val repository: SettingsRepository) {
     suspend operator fun invoke(theme: ColorTheme) = repository.setColorTheme(theme)
 }

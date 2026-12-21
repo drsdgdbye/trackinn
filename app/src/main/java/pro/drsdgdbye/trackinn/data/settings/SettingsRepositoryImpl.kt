@@ -17,6 +17,10 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 object SettingsKeys {
     val CALORIES_DAILY_GOAL = intPreferencesKey("calories_daily_goal")
+    val MACRO_ENABLED = booleanPreferencesKey("macro_goal_enabled")
+    val MACRO_PROTEIN = intPreferencesKey("macro_protein_percent")
+    val MACRO_FAT = intPreferencesKey("macro_fat_percent")
+    val MACRO_CARBS = intPreferencesKey("macro_carbs_percent")
     val THEME = stringPreferencesKey("theme")
     val COLOR_THEME = stringPreferencesKey("color_theme")
     val LANGUAGE = stringPreferencesKey("language")
@@ -37,6 +41,9 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
     override val settings = context.dataStore.data.map {
         AppSettings(
             caloriesDailyGoal = it[SettingsKeys.CALORIES_DAILY_GOAL] ?: defaults.caloriesDailyGoal,
+            macroGoal = with(SettingsKeys) {
+                MacroGoal(it[MACRO_ENABLED] ?: false, it[MACRO_PROTEIN] ?: 30, it[MACRO_FAT] ?: 30, it[MACRO_CARBS] ?: 40)
+            },
             colorTheme = ColorTheme.entries.find { theme -> theme.name == it[SettingsKeys.COLOR_THEME] }
                 ?: defaults.colorTheme,
             theme = when (it[SettingsKeys.THEME]) {
@@ -56,6 +63,15 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
 
     override suspend fun setCaloriesDailyGoal(goal: Int) {
         context.dataStore.edit { it[SettingsKeys.CALORIES_DAILY_GOAL] = goal }
+    }
+
+    override suspend fun setMacroGoal(goal: MacroGoal) {
+        context.dataStore.edit {
+            it[SettingsKeys.MACRO_ENABLED] = goal.enabled
+            it[SettingsKeys.MACRO_PROTEIN] = goal.protein
+            it[SettingsKeys.MACRO_FAT] = goal.fat
+            it[SettingsKeys.MACRO_CARBS] = goal.carbs
+        }
     }
 
     override suspend fun setColorTheme(theme: ColorTheme) {

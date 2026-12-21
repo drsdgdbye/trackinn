@@ -15,6 +15,7 @@ import pro.drsdgdbye.trackinn.data.db.entity.MealItemEntity
 import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import pro.drsdgdbye.trackinn.domain.backup.repository.BackupRepository
 import pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme
+import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 import pro.drsdgdbye.trackinn.domain.settings.repository.SettingsRepository
 
@@ -44,6 +45,10 @@ class BackupRepositoryImpl(
         val preferences = settingsRepository.settings.first()
         val settings = mapOf(
             "calories_daily_goal" to preferences.caloriesDailyGoal,
+            "macro_goal_enabled" to preferences.macroGoal.enabled,
+            "macro_protein_percent" to preferences.macroGoal.protein,
+            "macro_fat_percent" to preferences.macroGoal.fat,
+            "macro_carbs_percent" to preferences.macroGoal.carbs,
             "theme" to preferences.theme.name,
             "color_theme" to preferences.colorTheme.name,
             "language" to preferences.language,
@@ -99,6 +104,7 @@ class BackupRepositoryImpl(
             }
 
             // shortcut: DataStore вне транзакции Room; для общего отката потребуется журнал восстановления.
+            settingsRepository.setMacroGoal(data.settings.macroGoal())
             data.settings["calories_daily_goal"]?.let {
                 settingsRepository.setCaloriesDailyGoal((it as Double).toInt())
             }
@@ -177,6 +183,7 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     }
     val data = gson.fromJson(root, ExportData::class.java)
     require(data.version == 1)
+    data.settings.macroGoal()
     data.products.forEach { it.validateNutrition() }
     for (item in data.mealItems) {
         require(listOf(item.calories, item.proteinPer100, item.fatPer100, item.carbsPer100,
@@ -196,4 +203,16 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     val codes = products.mapNotNull { it.barcode }
     require(codes.size == codes.toSet().size) { "В резервной копии повторяется штрихкод" }
     return data.copy(products = products)
+}
+
+internal fun Map<String, Any?>.macroGoal(): MacroGoal {
+    fun percent(key: String, default: Int): Int {
+        if (key !in this) return default
+        val number = (get(key) as? Number)?.toDouble() ?: error("Некорректная норма БЖУ")
+        require(number in 0.0..100.0 && number == number.toInt().toDouble())
+        return number.toInt()
+    }
+    val enabled = if ("macro_goal_enabled" in this) get("macro_goal_enabled") as Boolean else false
+    return MacroGoal(enabled, percent("macro_protein_percent", 30), percent("macro_fat_percent", 30),
+        percent("macro_carbs_percent", 40))
 }

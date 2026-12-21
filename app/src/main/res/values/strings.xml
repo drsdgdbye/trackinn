@@ -405,4 +405,29 @@
     <string name="card_units">Единицы измерения отличаются. Создайте отдельный продукт.</string>
     <string name="card_no_code">Штрихкод занят. Копия будет сохранена без него.</string>
     <string name="card_product_conflict">Сохраните отдельный продукт или отмените импорт, чтобы оставить свой.</string>
+    <string name="macro_goal">Норма БЖУ</string>
+    <string name="macro_protein">Белки</string>
+    <string name="macro_fat">Жиры</string>
+    <string name="macro_carbs">Углеводы</string>
+    <string name="macro_grams">%s г</string>
+    <string name="macro_grams_pair">%1$s / %2$s г</string>
+    <string name="macro_total">Итого: %d%%</string>
+    <string name="macro_fill">Заполните все три поля</string>
+    <string name="macro_add_percent">Осталось распределить %d%%</string>
+    <string name="macro_remove_percent">Уменьшите значения на %d%%</string>
+    <string name="macro_balance">Баланс БЖУ</string>
+    <string name="macro_current_settings" formatted="false">По текущим настройкам. Для достижения цели нужно 60–100% нормы калорий.</string>
+    <string name="macro_target">Цель</string>
+    <string name="macro_actual">Факт</string>
+    <string name="macro_delta">Разница</string>
+    <string name="macro_percent">%s%%</string>
+    <string name="macro_points">%s п. п.</string>
+    <string name="macro_max_delta">Макс. отклонение: %s п. п.</string>
+    <string name="macro_achieved_days">Дней в цели: %1$d из %2$d</string>
+    <string name="macro_outside_energy">Вне нормы калорий</string>
+    <string name="macro_low_energy">Недобор калорий</string>
+    <string name="macro_high_energy">Превышение нормы калорий</string>
+    <string name="macro_in_progress">В процессе</string>
+    <string name="macro_no_macros">Нет данных БЖУ</string>
+    <string name="macro_no_entries">Нет данных за день</string>
 </resources>

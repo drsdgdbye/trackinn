@@ -6,6 +6,7 @@ import pro.drsdgdbye.trackinn.domain.settings.model.*
 interface SettingsRepository {
     val settings: Flow<AppSettings>
     suspend fun setCaloriesDailyGoal(goal: Int)
+    suspend fun setMacroGoal(goal: MacroGoal)
     suspend fun setTheme(mode: ThemeMode)
     suspend fun setColorTheme(theme: ColorTheme)
     suspend fun setLanguage(lang: String?)

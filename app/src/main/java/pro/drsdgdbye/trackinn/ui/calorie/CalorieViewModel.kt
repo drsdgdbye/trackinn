@@ -30,7 +30,7 @@ class CalorieViewModel(
 ) : ViewModel() {
     private val settings = observeSettings()
 
-    val caloriesDailyGoal = settings.map { it.caloriesDailyGoal }.distinctUntilChanged()
+    val goals = settings.map { it.caloriesDailyGoal to it.macroGoal }.distinctUntilChanged()
 
     private val _today = MutableStateFlow(startOfDay(System.currentTimeMillis()))
     val today: StateFlow<Long> = _today

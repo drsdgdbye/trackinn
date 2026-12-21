@@ -68,6 +68,9 @@ fun CalorieHistoryScreen(onBack: () -> Unit, viewModel: CalorieHistoryViewModel)
                 item { key(history.period) { EnergyChart(history) } }
                 item { GoalCalendar(history.daily, history.goal) }
             }
+            history.macros?.let { macros ->
+                item { key(history.period) { MacroHistoryCard(macros, history.goal) } }
+            }
             item {
                 Text(stringResource(R.string.calorie_log), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(CardGap))
@@ -110,7 +113,9 @@ private fun EnergyChart(history: CalorieHistory) {
             Text(full.format(point.date), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.calories_short, point.calories.formatted()), style = MaterialTheme.typography.titleMedium)
         }
-        MacroBreakdown(point.protein, point.fat, point.carbs)
+        val target = history.macros?.target
+        if (!year && target != null) MacroGoalProgress(listOf(point.protein, point.fat, point.carbs), target, history.goal)
+        else MacroBreakdown(point.protein, point.fat, point.carbs)
     }
 }
 
