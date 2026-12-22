@@ -53,6 +53,13 @@ class SetModuleEnabledUseCase(private val repository: SettingsRepository) {
         repository.setModuleEnabled(module, enabled)
 }
 
+class SetWaistUseCase(private val repository: SettingsRepository) {
+    suspend operator fun invoke(enabled: Boolean, target: Float) {
+        require(target.isFinite() && target >= 0)
+        repository.setWaist(enabled, target)
+    }
+}
+
 class SetWeightTargetUseCase(private val repository: SettingsRepository) {
     suspend operator fun invoke(target: Float) =
         repository.setWeightTarget(target)

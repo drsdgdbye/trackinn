@@ -49,9 +49,9 @@ data class BottomNavItem(
 )
 
 @Composable
-fun bottomNavItems(): List<BottomNavItem> = listOf(
+fun bottomNavItems(waistEnabled: Boolean): List<BottomNavItem> = listOf(
     BottomNavItem(Screen.Todo, R.string.nav_todo, Icons.Outlined.CheckCircle),
     BottomNavItem(Screen.Calorie, R.string.nav_calories, Icons.Outlined.LocalFireDepartment),
     BottomNavItem(Screen.Meditation, R.string.nav_meditation, Icons.Outlined.SelfImprovement),
-    BottomNavItem(Screen.Weight, R.string.nav_weight, Icons.Outlined.MonitorWeight)
+    BottomNavItem(Screen.Weight, if (waistEnabled) R.string.measurements else R.string.nav_weight, Icons.Outlined.MonitorWeight)
 )

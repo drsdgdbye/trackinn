@@ -13,6 +13,8 @@ data class AppSettings(
     val moduleCalories: Boolean = true,
     val moduleMeditation: Boolean = true,
     val weightTarget: Float = 0f,
+    val waistEnabled: Boolean = false,
+    val waistTarget: Float = 0f,
     val weightWeighInDay: Int = java.util.Calendar.SUNDAY,
     val moduleWeight: Boolean = true,
 )

@@ -154,7 +154,7 @@
     <string name="module_disable_todo_message">Completed tasks will be deleted, active tasks will be kept. This action cannot be undone.</string>
     <string name="module_disable_calories_message">Meal history will be deleted and stats reset. Your products and composite dishes will be kept. This action cannot be undone.</string>
     <string name="module_disable_meditation_message">Session history will be deleted and stats reset. Saved timers will be kept. This action cannot be undone.</string>
-    <string name="module_disable_weight_message">All weight entries will be deleted and stats reset. This action cannot be undone.</string>
+    <string name="module_disable_weight_message">All weight and waist measurements will be deleted and stats reset. This action cannot be undone.</string>
     <string name="module_disable_error">Failed to disable the module. Please try again.</string>
 
     <string name="theme_label">Mode</string>
@@ -354,10 +354,34 @@
 
     <!-- Weight -->
     <string name="weight">Weight</string>
-    <string name="weight_history">Weight Statistics</string>
+    <string name="weight_history">Measurement statistics</string>
+    <string name="measurements">Measurements</string>
+    <string name="waist">Waist</string>
+    <string name="waist_tracking">Waist circumference</string>
+    <string name="waist_target">Waist target</string>
+    <string name="waist_target_cm">Waist target (cm)</string>
+    <string name="waist_value">%s cm</string>
+    <string name="measurement_day">Measurement day</string>
+    <string name="measure_today">Today is measurement day</string>
+    <string name="measure_next">Next measurement: %s</string>
+    <string name="measure_log">Measurement history</string>
+    <string name="measure_empty">No measurements yet. Use the buttons below to add one.</string>
+    <string name="measure_edit">Edit measurement</string>
+    <string name="measure_delete">Delete measurement?</string>
+    <string name="measure_kg">kg</string>
+    <string name="measure_cm">cm</string>
+    <string name="measure_previous">Previous measurement: %s</string>
+    <string name="measure_delta">Change: %s</string>
+    <string name="measure_error">Could not update measurements. Please try again.</string>
+    <string name="measure_change">Change over period</string>
+    <string name="measure_weight_chart">Weight trend</string>
+    <string name="measure_waist_chart">Waist trend</string>
+    <string name="measure_min">Minimum</string>
+    <string name="measure_max">Maximum</string>
+    <string name="measure_mean">Average</string>
     <string name="weight_input_label">Enter weight (kg)</string>
     <string name="weight_value_kg">%s kg</string>
-    <string name="weight_add">Add</string>
+    <string name="weight_add">Add weight</string>
     <string name="weight_no_entries">No entries</string>
     <string name="weight_remind_today">Today is weigh-in day!</string>
     <string name="weight_remind_next">Next weigh-in: %s</string>

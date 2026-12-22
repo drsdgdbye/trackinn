@@ -80,7 +80,7 @@ fun TrackinnRoot(settings: AppSettings, sharedTaskText: String?, onShareConsumed
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val enabledItems = bottomNavItems().filter { item ->
+    val enabledItems = bottomNavItems(settings.waistEnabled).filter { item ->
         when (item.screen) {
             Screen.Todo -> moduleTodo
             Screen.Calorie -> moduleCalories

@@ -161,7 +161,8 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                 ModuleRow(Icons.Outlined.CheckCircle, R.string.module_todo, "todo", settings.moduleTodo, ::toggle)
                 ModuleRow(Icons.Outlined.LocalFireDepartment, R.string.module_calories, "calories", settings.moduleCalories, ::toggle)
                 ModuleRow(Icons.Outlined.SelfImprovement, R.string.module_meditation, "meditation", settings.moduleMeditation, ::toggle)
-                ModuleRow(Icons.Outlined.MonitorWeight, R.string.module_weight, "weight", settings.moduleWeight, ::toggle)
+                ModuleRow(Icons.Outlined.MonitorWeight, if (settings.waistEnabled) R.string.measurements else R.string.module_weight,
+                    "weight", settings.moduleWeight, ::toggle)
             }
             SettingsGroup(R.string.settings_goals) {
                 GoalRow(Icons.Outlined.Restaurant, R.string.energy_goal, "settings.daily.goal",
@@ -177,7 +178,19 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     KeyboardType.Decimal, { it.toFloatOrNull()?.let { n -> n.isFinite() && n >= 0 } == true }) {
                     scope.launch { settingsViewModel.setWeightTarget(it.toFloat()) }
                 }
-                ChoiceRow(Icons.Outlined.CalendarToday, R.string.weight_weigh_in_day, "settings.weighday",
+                SettingRow(Icons.Outlined.Straighten, R.string.waist_tracking, Modifier.testTag("settings.waist")
+                    .toggleable(settings.waistEnabled, role = Role.Switch) { settingsViewModel.setWaist(it, settings.waistTarget) }) {
+                    Switch(settings.waistEnabled, null)
+                }
+                if (settings.waistEnabled) {
+                    val cm = settings.waistTarget.toString().removeSuffix(".0")
+                    GoalRow(Icons.Outlined.Flag, R.string.waist_target, "settings.waist.target", cm,
+                        if (settings.waistTarget == 0f) stringResource(R.string.goal_unset) else stringResource(R.string.waist_value, cm),
+                        KeyboardType.Decimal, { it.toFloatOrNull()?.let { n -> n.isFinite() && n >= 0 } == true }) {
+                        settingsViewModel.setWaist(true, it.toFloat())
+                    }
+                }
+                ChoiceRow(Icons.Outlined.CalendarToday, if (settings.waistEnabled) R.string.measurement_day else R.string.weight_weigh_in_day, "settings.weighday",
                     settings.weightWeighInDay, days) { scope.launch { settingsViewModel.setWeightWeighInDay(it) } }
             }
             SettingsGroup(R.string.settings_data) {
@@ -341,7 +354,11 @@ private fun GoalRow(icon: ImageVector, label: Int, tag: String, value: String, d
     val input = draft ?: return
     val normalized = input.trim().replace(',', '.')
     val valid = isValid(normalized)
-    val title = stringResource(if (keyboard == KeyboardType.Number) R.string.daily_goal else R.string.weight_target)
+    val title = stringResource(when (label) {
+        R.string.energy_goal -> R.string.daily_goal
+        R.string.waist_target -> R.string.waist_target_cm
+        else -> R.string.weight_target
+    })
     val saveLabel = stringResource(R.string.save)
     val cancelLabel = stringResource(R.string.cancel)
     AlertDialog(onDismissRequest = { draft = null }, title = {

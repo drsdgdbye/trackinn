@@ -30,6 +30,8 @@ object SettingsKeys {
     val MODULE_MEDITATION = booleanPreferencesKey("module_meditation")
 
     val WEIGHT_TARGET = floatPreferencesKey("weight_target")
+    val WAIST_ENABLED = booleanPreferencesKey("waist_tracking_enabled")
+    val WAIST_TARGET = floatPreferencesKey("waist_target")
     val WEIGHT_WEIGH_IN_DAY = intPreferencesKey("weight_weigh_in_day")
     val MODULE_WEIGHT = booleanPreferencesKey("module_weight")
 
@@ -67,6 +69,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             moduleCalories = it[SettingsKeys.MODULE_CALORIES] ?: defaults.moduleCalories,
             moduleMeditation = it[SettingsKeys.MODULE_MEDITATION] ?: defaults.moduleMeditation,
             weightTarget = it[SettingsKeys.WEIGHT_TARGET] ?: defaults.weightTarget,
+            waistEnabled = it[SettingsKeys.WAIST_ENABLED] ?: false,
+            waistTarget = it[SettingsKeys.WAIST_TARGET] ?: 0f,
             weightWeighInDay = it[SettingsKeys.WEIGHT_WEIGH_IN_DAY] ?: defaults.weightWeighInDay,
             moduleWeight = it[SettingsKeys.MODULE_WEIGHT] ?: defaults.moduleWeight,
         )
@@ -108,6 +112,13 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
                 "meditation" -> it[SettingsKeys.MODULE_MEDITATION] = enabled
                 "weight" -> it[SettingsKeys.MODULE_WEIGHT] = enabled
             }
+        }
+    }
+
+    override suspend fun setWaist(enabled: Boolean, target: Float) {
+        context.dataStore.edit {
+            it[SettingsKeys.WAIST_ENABLED] = enabled
+            it[SettingsKeys.WAIST_TARGET] = target
         }
     }
 

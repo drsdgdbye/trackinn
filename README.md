@@ -5,7 +5,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple)
 ![License](https://img.shields.io/badge/license-WTFPL-red)
 
-TrackInn is an offline-first Android app that combines a task tracker, calorie counter, meditation timer, and weight tracker into a single interface. No accounts, no cloud sync — everything stays on your device.
+TrackInn is an offline-first Android app for tasks, nutrition, meditation, and body measurements. Your records stay on your device. No account or cloud sync is required.
 
 ## What it does
 
@@ -86,9 +86,15 @@ Products can be imported from a JSON file. The JSON must contain an array of pro
 
 > Imported products are merged by name — duplicate names are skipped.
 
-### Weight tracking
+### Weight and waist measurements
 
-Log daily weight measurements and track your progress over time. A statistics screen with a line chart shows your weight trend. History can be reviewed and individual entries can be edited or deleted.
+Tap **Add weight** to record a weigh-in in kilograms. The previous value is selected so you can replace it immediately. TrackInn records the date and time automatically.
+
+Turn on **Settings → Goals → Waist circumference** to track your waist in centimeters and optionally set a target. The **Weight** tab becomes **Measurements**, with separate **+ Weight** and **+ Waist** buttons. Turning waist tracking off hides those measurements and keeps their history and target. Disabling the entire module deletes both histories after confirmation.
+
+Filter the timeline by **All**, **Weight**, or **Waist**. Swipe right to edit a measurement or left to delete it after confirmation. Each change compares measurements of the same kind. Green means you moved closer to your target, whether you gained or lost weight.
+
+**Measurement statistics** shows separate trend charts for the last 7 days, 30 days, 12 months, or all time. Each chart shows the target line when set, along with the minimum, maximum, and average. JSON backups include both histories and their targets. Backups made before waist tracking was added still work.
 
 ### Meditation timer
 

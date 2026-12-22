@@ -4,48 +4,65 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.settings.usecase.ObserveSettingsUseCase
-import pro.drsdgdbye.trackinn.domain.weight.model.WeightEntry
-import pro.drsdgdbye.trackinn.domain.weight.usecase.ObserveWeightHistoryUseCase
-import pro.drsdgdbye.trackinn.domain.weight.usecase.RecordWeightUseCase
+import pro.drsdgdbye.trackinn.domain.weight.model.MeasurementType
+import pro.drsdgdbye.trackinn.domain.weight.usecase.*
+
+data class MeasurementDialogState(val type: MeasurementType, val id: Long? = null, val delete: Boolean = false,
+                                  val saving: Boolean = false, val failed: Boolean = false)
 
 class WeightViewModel(
-    observeWeightHistory: ObserveWeightHistoryUseCase,
-    private val recordWeight: RecordWeightUseCase,
-    observeSettings: ObserveSettingsUseCase
+    observe: ObserveWeightHistoryUseCase, settings: ObserveSettingsUseCase,
+    private val record: RecordWeightUseCase, private val update: UpdateMeasurementUseCase,
+    private val delete: DeleteMeasurementUseCase, calculate: CalculateMeasurementStatsUseCase
 ) : ViewModel() {
-    private val settings = observeSettings()
+    val period = MutableStateFlow(MeasurementPeriod.MONTH)
+    private val today = flow {
+        while (true) {
+            emit(LocalDate.now())
+            delay(60_000)
+        }
+    }.distinctUntilChanged()
+    val data = combine(observe(), settings(), period, today) { entries, preferences, range, date ->
+        calculate(entries, preferences, range, date)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val entries: StateFlow<List<WeightEntry>> = observeWeightHistory()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val pending = MutableStateFlow<MeasurementDialogState?>(null)
+    val dialog = pending.asStateFlow()
 
-    val weightTarget: StateFlow<Float> = settings.map { it.weightTarget }.distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0f)
+    fun open(value: MeasurementDialogState?) {
+        if (pending.value?.saving != true) pending.value = value
+    }
 
-    val weightWeighInDay: StateFlow<Int> = settings.map { it.weightWeighInDay }.distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), java.util.Calendar.SUNDAY)
-
-    fun addEntry(weightKg: Double) {
-        viewModelScope.launch { recordWeight(weightKg) }
+    fun confirm(value: Double? = null) {
+        val state = pending.value ?: return
+        if (state.saving) return
+        pending.value = state.copy(saving = true, failed = false)
+        viewModelScope.launch {
+            try {
+                when {
+                    state.delete -> delete(requireNotNull(state.id))
+                    state.id != null -> update(state.id, requireNotNull(value))
+                    else -> record(state.type, requireNotNull(value))
+                }
+                pending.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                pending.value = state.copy(failed = true)
+            }
+        }
     }
 
     companion object {
         val Factory = viewModelFactory {
-            initializer {
-                val container = appContainer()
-                WeightViewModel(
-                    container.observeWeightHistory,
-                    container.recordWeight,
-                    container.observeSettings
-                )
-            }
+            initializer { with(appContainer()) {
+                WeightViewModel(observeWeightHistory, observeSettings, recordWeight, updateMeasurement, deleteMeasurement, measurementStats)
+            } }
         }
     }
 }

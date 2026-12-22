@@ -16,6 +16,8 @@ import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import pro.drsdgdbye.trackinn.domain.backup.repository.BackupRepository
 import pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme
 import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
+import pro.drsdgdbye.trackinn.data.db.entity.WeightEntryEntity
+import pro.drsdgdbye.trackinn.domain.weight.model.MeasurementType
 import pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode
 import pro.drsdgdbye.trackinn.domain.settings.repository.SettingsRepository
 
@@ -40,7 +42,7 @@ class BackupRepositoryImpl(
         val tasks = db.taskDao().getAll().first()
         val savedTimers = db.savedTimerDao().getAll().first()
         val meditationSessions = db.meditationSessionDao().getAll().first()
-        val weightEntries = db.weightEntryDao().getAll().first()
+        val measurements = db.weightEntryDao().getAll().first()
 
         val preferences = settingsRepository.settings.first()
         val settings = mapOf(
@@ -57,6 +59,8 @@ class BackupRepositoryImpl(
             "module_meditation" to preferences.moduleMeditation,
             "module_weight" to preferences.moduleWeight,
             "weight_target" to preferences.weightTarget,
+            "waist_tracking_enabled" to preferences.waistEnabled,
+            "waist_target" to preferences.waistTarget,
             "weight_weigh_in_day" to preferences.weightWeighInDay,
         )
 
@@ -69,7 +73,8 @@ class BackupRepositoryImpl(
             tasks = tasks,
             savedTimers = savedTimers,
             meditationSessions = meditationSessions,
-            weightEntries = weightEntries,
+            weightEntries = measurements.filter { it.type == MeasurementType.WEIGHT.name }.map { WeightBackup(it.id, it.value, it.recordedAt) },
+            waistEntries = measurements.filter { it.type == MeasurementType.WAIST.name }.map { WaistBackup(it.id, it.value, it.recordedAt) },
             settings = settings
         )
 
@@ -100,11 +105,14 @@ class BackupRepositoryImpl(
                 data.tasks.forEach { db.taskDao().insert(it) }
                 data.savedTimers.forEach { db.savedTimerDao().insert(it) }
                 data.meditationSessions.forEach { db.meditationSessionDao().insert(it) }
-                data.weightEntries.forEach { db.weightEntryDao().insert(it) }
+                data.weightEntries.forEach { db.weightEntryDao().insert(WeightEntryEntity(it.id, it.weightKg, MeasurementType.WEIGHT.name, it.recordedAt)) }
+                data.waistEntries.forEach { db.weightEntryDao().insert(WeightEntryEntity(it.id, it.waistCm, MeasurementType.WAIST.name, it.recordedAt)) }
             }
 
             // shortcut: DataStore вне транзакции Room; для общего отката потребуется журнал восстановления.
             settingsRepository.setMacroGoal(data.settings.macroGoal())
+            settingsRepository.setWaist(data.settings["waist_tracking_enabled"] as? Boolean ?: false,
+                (data.settings["waist_target"] as? Number)?.toFloat() ?: 0f)
             data.settings["calories_daily_goal"]?.let {
                 settingsRepository.setCaloriesDailyGoal((it as Double).toInt())
             }
@@ -183,6 +191,12 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     }
     val data = gson.fromJson(root, ExportData::class.java)
     require(data.version == 1)
+    val ids = mutableSetOf<Long>()
+    fun validateMeasurement(id: Long, value: Double, time: Long) {
+        require(id > 0 && ids.add(id) && value.isFinite() && value > 0 && time >= 0) { "Некорректный замер" }
+    }
+    data.weightEntries.forEach { validateMeasurement(it.id, it.weightKg, it.recordedAt) }
+    data.waistEntries.forEach { validateMeasurement(it.id, it.waistCm, it.recordedAt) }
     data.settings.macroGoal()
     data.products.forEach { it.validateNutrition() }
     for (item in data.mealItems) {
@@ -195,6 +209,8 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
             "theme" -> ThemeMode.valueOf(value as String)
             "color_theme" -> ColorTheme.valueOf(value as String)
             "language" -> require(value is String)
+            "waist_tracking_enabled" -> require(value is Boolean)
+            "waist_target" -> require(value is Number && value.toFloat().isFinite() && value.toDouble() >= 0)
             "calories_daily_goal", "weight_target", "weight_weigh_in_day" -> require(value is Number)
             "module_todo", "module_calories", "module_meditation", "module_weight" -> require(value is Boolean)
         }

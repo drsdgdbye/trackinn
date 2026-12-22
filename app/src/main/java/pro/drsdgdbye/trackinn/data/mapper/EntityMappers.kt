@@ -10,6 +10,7 @@ import pro.drsdgdbye.trackinn.domain.meditation.model.MeditationSession
 import pro.drsdgdbye.trackinn.domain.meditation.model.SavedTimer
 import pro.drsdgdbye.trackinn.domain.todo.model.Task
 import pro.drsdgdbye.trackinn.domain.weight.model.WeightEntry
+import pro.drsdgdbye.trackinn.domain.weight.model.MeasurementType
 
 internal fun CompositeDishIngredientEntity.toDomain() = CompositeDishIngredient(
     id = id,
@@ -73,7 +74,8 @@ internal fun SavedTimer.toEntity() = SavedTimerEntity(
 
 internal fun WeightEntryEntity.toDomain() = WeightEntry(
     id = id,
-    weightKg = weightKg,
+    value = value,
+    type = MeasurementType.valueOf(type),
     recordedAt = recordedAt
 )
 

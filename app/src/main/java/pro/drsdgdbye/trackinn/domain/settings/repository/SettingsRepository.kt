@@ -14,5 +14,6 @@ interface SettingsRepository {
     suspend fun setLanguage(lang: String?)
     suspend fun setModuleEnabled(module: String, enabled: Boolean)
     suspend fun setWeightTarget(target: Float)
+    suspend fun setWaist(enabled: Boolean, target: Float)
     suspend fun setWeightWeighInDay(day: Int)
 }

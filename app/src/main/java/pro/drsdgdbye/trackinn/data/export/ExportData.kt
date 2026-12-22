@@ -8,7 +8,8 @@ import pro.drsdgdbye.trackinn.data.db.entity.MeditationSessionEntity
 import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import pro.drsdgdbye.trackinn.data.db.entity.SavedTimerEntity
 import pro.drsdgdbye.trackinn.data.db.entity.TaskEntity
-import pro.drsdgdbye.trackinn.data.db.entity.WeightEntryEntity
+data class WeightBackup(val id: Long, val weightKg: Double, val recordedAt: Long)
+data class WaistBackup(val id: Long, val waistCm: Double, val recordedAt: Long)
 
 data class ExportData(
     val version: Int = 1,
@@ -21,6 +22,7 @@ data class ExportData(
     val tasks: List<TaskEntity> = emptyList(),
     val savedTimers: List<SavedTimerEntity> = emptyList(),
     val meditationSessions: List<MeditationSessionEntity> = emptyList(),
-    val weightEntries: List<WeightEntryEntity> = emptyList(),
+    val weightEntries: List<WeightBackup> = emptyList(),
+    val waistEntries: List<WaistBackup> = emptyList(),
     val settings: Map<String, Any?> = emptyMap()
 )

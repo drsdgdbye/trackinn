@@ -154,7 +154,7 @@
     <string name="module_disable_todo_message">Выполненные задачи будут удалены, активные сохранятся. Это действие нельзя отменить.</string>
     <string name="module_disable_calories_message">История приёмов пищи будет удалена, статистика обнулится. Список продуктов и составных блюд сохранится. Это действие нельзя отменить.</string>
     <string name="module_disable_meditation_message">История сессий будет удалена, статистика обнулится. Сохранённые таймеры останутся. Это действие нельзя отменить.</string>
-    <string name="module_disable_weight_message">Все записи веса будут удалены, статистика обнулится. Это действие нельзя отменить.</string>
+    <string name="module_disable_weight_message">Все записи веса и обхвата талии будут удалены, статистика обнулится. Это действие нельзя отменить.</string>
     <string name="module_disable_error">Не удалось отключить модуль. Попробуйте ещё раз.</string>
 
     <string name="theme_label">Режим</string>
@@ -354,10 +354,34 @@
 
     <!-- Weight -->
     <string name="weight">Вес</string>
-    <string name="weight_history">Статистика веса</string>
+    <string name="weight_history">Статистика замеров</string>
+    <string name="measurements">Замеры</string>
+    <string name="waist">Талия</string>
+    <string name="waist_tracking">Обхват талии</string>
+    <string name="waist_target">Целевой обхват талии</string>
+    <string name="waist_target_cm">Целевой обхват талии (см)</string>
+    <string name="waist_value">%s см</string>
+    <string name="measurement_day">День замеров</string>
+    <string name="measure_today">Сегодня день замеров</string>
+    <string name="measure_next">Следующий замер: %s</string>
+    <string name="measure_log">История измерений</string>
+    <string name="measure_empty">Пока нет замеров. Добавьте первый замер кнопкой внизу.</string>
+    <string name="measure_edit">Изменить замер</string>
+    <string name="measure_delete">Удалить замер?</string>
+    <string name="measure_kg">кг</string>
+    <string name="measure_cm">см</string>
+    <string name="measure_previous">Предыдущий замер: %s</string>
+    <string name="measure_delta">Изменение: %s</string>
+    <string name="measure_error">Не удалось изменить данные. Повторите попытку.</string>
+    <string name="measure_change">Изменение за период</string>
+    <string name="measure_weight_chart">Динамика веса</string>
+    <string name="measure_waist_chart">Динамика обхвата талии</string>
+    <string name="measure_min">Минимум</string>
+    <string name="measure_max">Максимум</string>
+    <string name="measure_mean">Среднее</string>
     <string name="weight_input_label">Введите вес (кг)</string>
     <string name="weight_value_kg">%s кг</string>
-    <string name="weight_add">Добавить</string>
+    <string name="weight_add">Добавить вес</string>
     <string name="weight_no_entries">Нет записей</string>
     <string name="weight_remind_today">Сегодня день взвешивания!</string>
     <string name="weight_remind_next">Следующее взвешивание: %s</string>

@@ -1,10 +1,13 @@
 package pro.drsdgdbye.trackinn.ui.weight
 
 import pro.drsdgdbye.trackinn.ui.theme.*
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import pro.drsdgdbye.trackinn.domain.weight.usecase.MeasurementPeriod
+import pro.drsdgdbye.trackinn.domain.weight.model.MeasurementType
+import pro.drsdgdbye.trackinn.ui.stats.Metric
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -41,15 +44,15 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.common.Fill
+import com.patrykandpatrick.vico.compose.common.DashedShape
+import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
-import java.text.SimpleDateFormat
+import java.time.format.DateTimeFormatter
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Date
-import java.util.Locale
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.weight.model.WeightEntry
 
@@ -59,8 +62,9 @@ fun WeightHistoryScreen(
     onBack: () -> Unit,
     viewModel: WeightViewModel
 ) {
-    val entries by viewModel.entries.collectAsState()
-    val target by viewModel.weightTarget.collectAsState()
+    val state by viewModel.data.collectAsState()
+    val data = state ?: return
+    val period by viewModel.period.collectAsState()
 
     Scaffold(
         topBar = {
@@ -81,32 +85,49 @@ fun WeightHistoryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = PageInset),
+            verticalArrangement = Arrangement.spacedBy(CardGap), contentPadding = PaddingValues(vertical = CardGap)
         ) {
             item {
-                Spacer(modifier = Modifier.height(8.dp))
-                if (entries.size >= 2) {
-                    WeightLineChart(entries = entries, targetWeight = target.toDouble())
-                } else {
-                    Text(
-                        text = stringResource(R.string.weight_chart_min_entries),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+                    MeasurementPeriod.entries.forEach { range ->
+                        FilterChip(period == range, { viewModel.period.value = range }, label = {
+                            Text(stringResource(when (range) {
+                                MeasurementPeriod.WEEK -> R.string.tab_week
+                                MeasurementPeriod.MONTH -> R.string.tab_month
+                                MeasurementPeriod.YEAR -> R.string.tab_year
+                                MeasurementPeriod.ALL -> R.string.filter_all
+                            }))
+                        })
+                    }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Text(stringResource(R.string.measure_change), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(CardGap))
+                MeasurementHeader(data.series) { group ->
+                    Text(group.type.display(group.change, true), style = MaterialTheme.typography.headlineSmall)
+                }
             }
-
-            items(entries) { entry ->
-                val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
-                Text(
-                    text = "${dateFormat.format(Date(entry.recordedAt))} — ${formatWeightKg(entry.weightKg)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
+            items(data.series, key = { it.type.name }) { group ->
+                val type = group.type
+                val entries = group.entries
+                Column(Modifier.fillMaxWidth().cardSurface().padding(PageInset), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                    Text(stringResource(if (type == MeasurementType.WEIGHT) R.string.measure_weight_chart else R.string.measure_waist_chart),
+                        style = MaterialTheme.typography.titleMedium)
+                    if (entries.isNotEmpty()) {
+                        Text(if (entries.size == 1) type.display(entries.first().value)
+                            else "${type.display(entries.first().value)} → ${type.display(entries.last().value)}")
+                    }
+                    if (entries.size < 2) Text(stringResource(if (entries.isEmpty()) R.string.weight_no_entries else R.string.weight_chart_min_entries))
+                    else {
+                        WeightLineChart(entries, group.target)
+                        Row(Modifier.fillMaxWidth()) {
+                            Metric(R.string.measure_min, type.display(group.min))
+                            Metric(R.string.measure_max, type.display(group.max))
+                            Metric(R.string.measure_mean, type.display(group.mean))
+                        }
+                    }
+                }
             }
-
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }
@@ -119,29 +140,30 @@ private fun WeightLineChart(
     val zone = ZoneId.systemDefault()
     val configuration = LocalConfiguration.current
     val chartLocale = configuration.locales[0]
-    val sorted = remember(entries) { entries.sortedBy { it.recordedAt } }
-
-    val labels = remember(sorted, zone, chartLocale) {
-        sorted.map { entry ->
-            val date = Instant.ofEpochMilli(entry.recordedAt).atZone(zone).toLocalDate()
-            "${date.month.getDisplayName(java.time.format.TextStyle.SHORT, chartLocale)} ${date.year % 100}"
-        }
+    val first = entries.first().recordedAt
+    val span = (entries.last().recordedAt - first).coerceAtLeast(1L)
+    val labels = remember(span, zone, chartLocale) {
+        DateTimeFormatter.ofPattern(when {
+            span < 600_000 -> "HH:mm:ss"
+            span < 86_400_000 -> "HH:mm"
+            span < 31_536_000_000 -> "d MMM"
+            else -> "MMM yy"
+        }, chartLocale).withZone(zone)
     }
 
     val modelProducer = remember { CartesianChartModelProducer() }
 
-    LaunchedEffect(sorted) {
+    LaunchedEffect(entries) {
         modelProducer.runTransaction {
             lineModel {
-                series(sorted.map { it.weightKg })
+                series(x = entries.map { (it.recordedAt - first).toDouble() / span * 100 }, y = entries.map { it.value })
             }
         }
     }
 
-    val valueFormatter = remember(labels) {
+    val valueFormatter = remember(labels, first, span) {
         CartesianValueFormatter { _, value, _ ->
-            val index = value.toInt()
-            if (index in labels.indices) labels[index] else " "
+            labels.format(Instant.ofEpochMilli(first + (value / 100 * span).toLong()))
         }
     }
 
@@ -167,12 +189,13 @@ private fun WeightLineChart(
     val axisLabelStyle = androidx.compose.ui.text.TextStyle(color = axisLabelColor)
 
     val decorations: List<Decoration> = if (targetWeight > 0) {
-        val targetLabel = stringResource(R.string.weight_target_label)
+        val targetLabel = stringResource(R.string.weight_target_label) + ": " + entries.first().type.display(targetWeight)
         listOf(
             HorizontalLine(
                 y = { targetWeight },
                 line = rememberLineComponent(
                     fill = Fill(MaterialTheme.colorScheme.success),
+                    shape = DashedShape(CircleShape, 6.dp, 4.dp),
                     thickness = 2.dp
                 ),
                 labelComponent = rememberTextComponent(
@@ -188,6 +211,7 @@ private fun WeightLineChart(
     CartesianChartHost(
         chart = rememberCartesianChart(
             lineLayer,
+            getXStep = { 10.0 },
             startAxis = VerticalAxis.rememberStart(
                 label = rememberTextComponent(
                     style = axisLabelStyle,
@@ -202,8 +226,9 @@ private fun WeightLineChart(
             decorations = decorations
         ),
         modelProducer = modelProducer,
+        scrollState = rememberVicoScrollState(scrollEnabled = false),
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .height(260.dp)
     )
 }

@@ -24,6 +24,7 @@ import pro.drsdgdbye.trackinn.domain.settings.usecase.SetModuleEnabledUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetColorThemeUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetThemeUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetWeightTargetUseCase
+import pro.drsdgdbye.trackinn.domain.settings.usecase.SetWaistUseCase
 import pro.drsdgdbye.trackinn.domain.settings.usecase.SetWeightWeighInDayUseCase
 
 class SettingsViewModel(
@@ -31,6 +32,7 @@ class SettingsViewModel(
     private val setColorThemeUseCase: SetColorThemeUseCase,
     private val setLanguageUseCase: SetLanguageUseCase,
     private val setWeightTargetUseCase: SetWeightTargetUseCase,
+    private val setWaistUseCase: SetWaistUseCase,
     private val setWeightWeighInDayUseCase: SetWeightWeighInDayUseCase,
     private val setCaloriesDailyGoalUseCase: SetCaloriesDailyGoalUseCase,
     private val setMacroGoalUseCase: SetMacroGoalUseCase,
@@ -48,6 +50,9 @@ class SettingsViewModel(
     }
     suspend fun setLanguage(lang: String?) = setLanguageUseCase(lang)
     suspend fun setWeightTarget(target: Float) = setWeightTargetUseCase(target)
+    fun setWaist(enabled: Boolean, target: Float) {
+        viewModelScope.launch { setWaistUseCase(enabled, target) }
+    }
     suspend fun setWeightWeighInDay(day: Int) = setWeightWeighInDayUseCase(day)
     suspend fun setCaloriesDailyGoal(goal: Int) = setCaloriesDailyGoalUseCase(goal)
     fun setMacroGoal(goal: MacroGoal) { viewModelScope.launch { setMacroGoalUseCase(goal) } }
@@ -107,6 +112,7 @@ class SettingsViewModel(
                     container.setColorTheme,
                     container.setLanguage,
                     container.setWeightTarget,
+                    container.setWaist,
                     container.setWeightWeighInDay,
                     container.setCaloriesDailyGoal,
                     container.setMacroGoal,

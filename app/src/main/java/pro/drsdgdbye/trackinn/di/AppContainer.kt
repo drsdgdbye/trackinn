@@ -44,6 +44,10 @@ class AppContainer(context: Context) {
 
     val observeWeightHistory by lazy { ObserveWeightHistoryUseCase(weightEntryRepository) }
     val recordWeight by lazy { RecordWeightUseCase(weightEntryRepository) }
+    val updateMeasurement by lazy { UpdateMeasurementUseCase(weightEntryRepository) }
+    val deleteMeasurement by lazy { DeleteMeasurementUseCase(weightEntryRepository) }
+    val measurementStats = CalculateMeasurementStatsUseCase()
+    val setWaist by lazy { SetWaistUseCase(settingsRepository) }
     val observeTasks by lazy { ObserveTasksUseCase(taskRepository) }
     val createTask by lazy { CreateTaskUseCase(taskRepository) }
     val updateTask by lazy { UpdateTaskUseCase(taskRepository) }

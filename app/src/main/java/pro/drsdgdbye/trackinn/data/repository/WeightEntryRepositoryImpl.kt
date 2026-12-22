@@ -13,9 +13,12 @@ class WeightEntryRepositoryImpl(private val weightEntryDao: WeightEntryDao) : We
     override fun getAll(): Flow<List<WeightEntry>> =
         weightEntryDao.getAll().map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun add(weightKg: Double): Long {
-        return weightEntryDao.insert(WeightEntryEntity(weightKg = weightKg))
+    override suspend fun add(type: MeasurementType, value: Double): Long {
+        return weightEntryDao.insert(WeightEntryEntity(value = value, type = type.name))
     }
+
+    override suspend fun update(id: Long, value: Double) { check(weightEntryDao.update(id, value) == 1) }
+    override suspend fun delete(id: Long) { check(weightEntryDao.delete(id) == 1) }
 
     override suspend fun deleteAll() = weightEntryDao.deleteAll()
 }

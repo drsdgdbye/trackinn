@@ -173,6 +173,68 @@ class MigrationTest {
         roomDb.close()
     }
 
+    @Test
+    fun migrate10To11_keepsMeasurementsAndAllowsIndependentEdits() = runBlocking {
+        TrackinnDatabase.open(context, TEST_DB).also { room ->
+            val db = room.openHelper.writableDatabase
+            db.execSQL("DROP TABLE body_measurements")
+            db.execSQL("CREATE TABLE weight_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, weightKg REAL NOT NULL, recordedAt INTEGER NOT NULL)")
+            db.execSQL("INSERT INTO weight_entries VALUES(57, 82.45, 1700000000000)")
+            db.version = 10
+            room.close()
+        }
+        val room = TrackinnDatabase.open(context, TEST_DB)
+        try {
+            val repo = pro.drsdgdbye.trackinn.data.repository.WeightEntryRepositoryImpl(room.weightEntryDao())
+            val original = repo.getAll().first().single()
+            assertEquals(57L, original.id)
+            assertEquals(82.45, original.value, 0.0)
+            assertEquals("WEIGHT", original.type.name)
+            assertEquals(1700000000000L, original.recordedAt)
+            val id = repo.add(pro.drsdgdbye.trackinn.domain.weight.model.MeasurementType.WAIST, 93.0)
+            repo.update(id, 91.5)
+            assertEquals(91.5, repo.getAll().first().first().value, 0.0)
+            repo.delete(id)
+            assertEquals(original, repo.getAll().first().single())
+        } finally { room.close() }
+    }
+
+    @Test
+    fun hiddenWaistSurvivesBackupRestore() = runBlocking {
+        val settings = object : pro.drsdgdbye.trackinn.domain.settings.repository.SettingsRepository {
+            override val foodQueries = kotlinx.coroutines.flow.flowOf(emptyList<String>())
+            override suspend fun updateFoodQueries(transform: (List<String>) -> List<String>) = Unit
+            override suspend fun setLanguage(lang: String?) = Unit
+            override val settings = kotlinx.coroutines.flow.MutableStateFlow(pro.drsdgdbye.trackinn.domain.settings.model.AppSettings())
+            override suspend fun setWaist(enabled: Boolean, target: Float) {
+                settings.value = settings.value.copy(waistEnabled = enabled, waistTarget = target)
+            }
+            override suspend fun setCaloriesDailyGoal(goal: Int) = Unit
+            override suspend fun setMacroGoal(goal: pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal) = Unit
+            override suspend fun setTheme(mode: pro.drsdgdbye.trackinn.domain.settings.model.ThemeMode) = Unit
+            override suspend fun setColorTheme(theme: pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme) = Unit
+            override suspend fun setModuleEnabled(module: String, enabled: Boolean) = Unit
+            override suspend fun setWeightTarget(target: Float) = Unit
+            override suspend fun setWeightWeighInDay(day: Int) = Unit
+        }
+        val room = TrackinnDatabase.open(context, TEST_DB)
+        try {
+            val backup = pro.drsdgdbye.trackinn.data.export.BackupRepositoryImpl(room, settings)
+            val dao = room.weightEntryDao()
+            dao.insert(pro.drsdgdbye.trackinn.data.db.entity.WeightEntryEntity(1, 81.2, "WEIGHT", 100))
+            dao.insert(pro.drsdgdbye.trackinn.data.db.entity.WeightEntryEntity(2, 92.4, "WAIST", 200))
+            settings.setWaist(false, 85.5f)
+            val original = dao.getAll().first()
+            val json = backup.exportToJson()
+            dao.deleteAll()
+            settings.setWaist(true, 0f)
+            backup.importFromJson(json).getOrThrow()
+            assertEquals(original, dao.getAll().first())
+            assertEquals(false, settings.settings.first().waistEnabled)
+            assertEquals(85.5f, settings.settings.first().waistTarget, 0f)
+        } finally { room.close() }
+    }
+
     private fun createDatabaseV1(): SupportSQLiteDatabase {
         val openHelper: SupportSQLiteOpenHelper = FrameworkSQLiteOpenHelperFactory().create(
             SupportSQLiteOpenHelper.Configuration.builder(context)
