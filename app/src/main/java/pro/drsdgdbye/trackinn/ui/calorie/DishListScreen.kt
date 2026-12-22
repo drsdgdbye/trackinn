@@ -28,12 +28,15 @@ internal fun dishTypeLabel(type: String) = dishTypes[type]?.let { stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DishListScreen(onBack: () -> Unit, onAddClick: () -> Unit, onDishClick: (Long) -> Unit, viewModel: DishListViewModel) {
-    val recipes by viewModel.recipes.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
-    val filtered = remember(query, category, recipes) {
-        recipes.filter { (category == null || category == it.dish.dishType) && it.dish.name.contains(query.trim(), true) }
+    val page by viewModel.page.collectAsState()
+    val history = foodQueries()
+    val list = rememberLazyListState()
+    LaunchedEffect(query, category) {
+        viewModel.request.value = viewModel.request.value.copy(query = query, category = category)
     }
+    val filtered = page?.takeIf { it.request.query == query && it.request.category == category }?.results
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.my_dishes)) }, navigationIcon = {
             IconButton(onBack, Modifier.testTag("dish.list.back")) {
@@ -42,22 +45,31 @@ fun DishListScreen(onBack: () -> Unit, onAddClick: () -> Unit, onDishClick: (Lon
         }, actions = { PasteFoodButton() })
     }, bottomBar = { EditorBottomBar(stringResource(R.string.create_dish), "dish.list.add", add = true, onClick = onAddClick) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = PageInset)) {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("dish.list.search"), singleLine = true,
+            OutlinedTextField(query, { query = it; list.requestScrollToItem(0) }, Modifier.fillMaxWidth().testTag("dish.list.search"), singleLine = true,
                 placeholder = { Text(stringResource(R.string.search_dish)) }, leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = { if (query.isNotBlank()) IconButton({ query = "" }, Modifier.testTag("dish.list.search.clear")) {
+                trailingIcon = { if (query.isNotBlank()) IconButton({ query = ""; list.requestScrollToItem(0) }, Modifier.testTag("dish.list.search.clear")) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.clear))
                 } })
             LazyRow(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-                item { FilterChip(category == null, { category = null }, { Text(stringResource(R.string.filter_all)) }, Modifier.testTag("dish.list.filter.all")) }
+                item { FilterChip(category == null, { category = null; list.requestScrollToItem(0) }, { Text(stringResource(R.string.filter_all)) }, Modifier.testTag("dish.list.filter.all")) }
                 items(dishTypes.keys.toList()) { type ->
-                    FilterChip(category == type, { category = if (category == type) null else type },
+                    FilterChip(category == type, { category = if (category == type) null else type; list.requestScrollToItem(0) },
                         { Text(dishTypeLabel(type)) }, Modifier.testTag("dish.list.filter.${type.lowercase()}"))
                 }
             }
-            if (filtered.isEmpty()) EmptyHint(stringResource(if (recipes.isEmpty()) R.string.recipe_hint else R.string.food_not_found))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                items(filtered, key = { it.dish.id }) { recipe ->
-                    RecipeRow(recipe, "dish.list.item.${recipe.dish.id}.row") { onDishClick(recipe.dish.id) }
+            if (query.isBlank()) FoodQueryHistory(history) { query = it; list.requestScrollToItem(0) }
+            else if (filtered != null) FoodResultCount(filtered.size)
+            if (filtered == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else if (filtered.isEmpty()) EmptyHint(stringResource(if (query.isBlank() && category == null) R.string.recipe_hint else R.string.food_not_found))
+            LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                if (filtered?.firstOrNull()?.match?.approximate == true) item { SimilarResults() }
+                items(filtered.orEmpty(), key = { it.card.dish!!.id }) { result ->
+                    val dish = requireNotNull(result.card.dish)
+                    FoodRow(result.card, dishTypeLabel(dish.dishType) + " · " + stringResource(R.string.ingredient_count, result.card.ingredients.size),
+                        "dish.list.item.${dish.id}.row", result.match) {
+                        history.record(query)
+                        onDishClick(dish.id)
+                    }
                 }
             }
         }

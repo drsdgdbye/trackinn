@@ -5,21 +5,29 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.model.Food
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.AddMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDishesUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveRecentMealItemsUseCase
 
-class AddMealViewModel(observeDishes: ObserveDishesUseCase, private val addMealItem: AddMealItemUseCase) : ViewModel() {
+class AddMealViewModel(observeDishes: ObserveDishesUseCase, private val addMealItem: AddMealItemUseCase,
+                       observeRecent: ObserveRecentMealItemsUseCase) : ViewModel() {
+    val recent = observeRecent().flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val recipes = observeDishes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val selected = MutableStateFlow<Food?>(null)
     val saving = MutableStateFlow(false)
     val failed = MutableStateFlow(false)
 
-    fun select(food: Food?) {
+    var lastWeight: Int? = null
+        private set
+
+    fun select(food: Food?, weight: Int? = null) {
         if (!saving.value) {
+            lastWeight = weight
             failed.value = false
             selected.value = food
         }
@@ -45,7 +53,7 @@ class AddMealViewModel(observeDishes: ObserveDishesUseCase, private val addMealI
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { AddMealViewModel(appContainer().observeDishes, appContainer().addMealItem) }
+            initializer { with(appContainer()) { AddMealViewModel(observeDishes, addMealItem, observeRecentMealItems) } }
         }
     }
 }

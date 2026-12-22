@@ -8,17 +8,17 @@ import androidx.room.Update
 import pro.drsdgdbye.trackinn.data.db.entity.ProductEntity
 import kotlinx.coroutines.flow.Flow
 
-data class ProductName(val id: Long, val name: String)
+data class ProductName(val id: Long, val name: String, val barcode: String?)
 
 @Dao
 interface ProductDao {
-    @Query("SELECT id, name FROM products ORDER BY id")
+    @Query("SELECT id, name, barcode FROM products ORDER BY id")
     suspend fun importNames(): List<ProductName>
 
     @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
     suspend fun byBarcode(barcode: String): ProductEntity?
 
-    @Query("""SELECT id, name FROM products WHERE :category IS NULL OR trim(coalesce(category, '')) = :category
+    @Query("""SELECT id, name, barcode FROM products WHERE :category IS NULL OR trim(coalesce(category, '')) = :category
         ORDER BY CASE WHEN :recent THEN lastModified END DESC, name COLLATE NOCASE, id""")
     fun observeNames(category: String?, recent: Boolean): Flow<List<ProductName>>
 

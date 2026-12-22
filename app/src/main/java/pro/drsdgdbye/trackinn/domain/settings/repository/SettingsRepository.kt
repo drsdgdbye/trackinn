@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import pro.drsdgdbye.trackinn.domain.settings.model.*
 
 interface SettingsRepository {
+    val foodQueries: Flow<List<String>>
+    suspend fun updateFoodQueries(transform: (List<String>) -> List<String>)
     val settings: Flow<AppSettings>
     suspend fun setCaloriesDailyGoal(goal: Int)
     suspend fun setMacroGoal(goal: MacroGoal)

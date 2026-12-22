@@ -7,30 +7,29 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import pro.drsdgdbye.trackinn.data.db.dao.ProductDao
+import pro.drsdgdbye.trackinn.data.db.dao.MealDao
 import pro.drsdgdbye.trackinn.data.mapper.toDomain
 import pro.drsdgdbye.trackinn.data.mapper.toEntity
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.ProductRepository
 
-class ProductRepositoryImpl(private val productDao: ProductDao) : ProductRepository {
+class ProductRepositoryImpl(private val productDao: ProductDao, private val meals: MealDao) : ProductRepository {
     override suspend fun byBarcode(barcode: String) = productDao.byBarcode(barcode)?.toDomain()
 
-    // SQLite NOCASE не учитывает регистр кириллицы. Полные записи нужны только для выдачи.
-    override fun search(query: String, limit: Int, category: String?, recent: Boolean): Flow<List<Product>> {
-        if (query.isBlank()) return productDao.catalog(category, recent, limit).map { rows -> rows.map { it.toDomain() } }
-        return productDao.observeNames(category, recent).map { names ->
-            val ids = names.filter { it.name.contains(query, ignoreCase = true) }.sortedBy {
-                when {
-                    it.name.equals(query, ignoreCase = true) -> 0
-                    it.name.startsWith(query, ignoreCase = true) -> 1
-                    else -> 2
-                }
-            }.take(limit).map { it.id }
-            ids.chunked(900).flatMap { batch ->
-                val products = productDao.byIds(batch).associateBy { it.id }
-                batch.mapNotNull { products[it]?.toDomain() }
-            }
-        }.flowOn(Dispatchers.Default)
+    override fun catalog(limit: Int, category: String?, recent: Boolean) =
+        productDao.catalog(category, recent, limit).map { rows -> rows.map { it.toDomain() } }
+
+    override fun index(category: String?, recent: Boolean) = productDao.observeNames(category, recent).map { rows ->
+        rows.map { SearchEntry(FoodKey(it.id, false), FoodName(it.name), it.barcode) }
+    }.flowOn(Dispatchers.Default)
+
+    override suspend fun byIds(ids: List<Long>) = ids.chunked(900).flatMap { productDao.byIds(it) }.map { it.toDomain() }
+
+    override fun usage(since: Long, type: String?) = meals.usage(since, type).map { rows ->
+        rows.associate {
+            FoodKey(it.compositeDishId ?: requireNotNull(it.productId), it.compositeDishId != null) to
+                FoodUsage(it.count, it.sameMeal, it.lastId, it.weight, it.milliliters)
+        }
     }
 
     override fun categories() = productDao.categories()

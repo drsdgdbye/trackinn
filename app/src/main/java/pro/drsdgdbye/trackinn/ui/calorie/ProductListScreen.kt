@@ -15,7 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pro.drsdgdbye.trackinn.R
-import pro.drsdgdbye.trackinn.domain.calorie.model.FoodCard
+import pro.drsdgdbye.trackinn.domain.calorie.model.FoodName
 import pro.drsdgdbye.trackinn.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -23,14 +23,15 @@ import pro.drsdgdbye.trackinn.ui.theme.*
 fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddClick: (String) -> Unit,
                       createdId: Long?, onConsumed: () -> Unit, viewModel: ProductListViewModel, onScan: () -> Unit) {
     val input by viewModel.input.collectAsState()
+    val history = foodQueries()
     val filter = input.first
     val page by viewModel.page.collectAsState()
     val categories by viewModel.categories.collectAsState()
     var categoryOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
-    val current = page?.takeIf { it.filter == filter }
-    val empty = current?.products?.isEmpty() == true
+    val current = page?.takeIf { with(it.request) { CatalogFilter(query, category, recent) == filter } }
+    val empty = current?.results?.isEmpty() == true
     val name = filter.query.trim()
     LaunchedEffect(createdId, current) {
         if (createdId != null) {
@@ -38,7 +39,7 @@ fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddC
                 viewModel.filter(CatalogFilter())
                 return@LaunchedEffect
             }
-            if (current == null || current.products.none { it.id == createdId }) return@LaunchedEffect
+            if (current == null || current.results.none { it.card.products.single().id == createdId }) return@LaunchedEffect
             list.requestScrollToItem(0)
             onConsumed()
         }
@@ -82,14 +83,21 @@ fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddC
                     }
                 }
             }
+            if (name.isEmpty()) FoodQueryHistory(history) { update(filter.copy(query = it)) }
+            else if (current != null) FoodResultCount(current.total)
             if (empty) EmptyHint(stringResource(R.string.product_empty))
             if (current == null) LinearProgressIndicator(Modifier.fillMaxWidth())
             LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                items(current?.products.orEmpty(), key = { it.id }) { product ->
-                    FoodRow(FoodCard(product), product.category.orEmpty(), "product.list.item.${product.id}.row") { onProductClick(product.id) }
+                if (current?.results?.firstOrNull()?.match?.approximate == true) item { SimilarResults() }
+                items(current?.results.orEmpty(), key = { it.card.products.single().id }) { result ->
+                    val product = result.card.products.single()
+                    FoodRow(result.card, product.category.orEmpty(), "product.list.item.${product.id}.row", result.match) {
+                        history.record(name)
+                        onProductClick(product.id)
+                    }
                 }
                 if (current?.more == true) item {
-                    LaunchedEffect(current.products.size) { viewModel.more() }
+                    LaunchedEffect(current.results.size) { viewModel.more() }
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
@@ -121,7 +129,11 @@ internal fun CategoryPicker(categories: List<String>, current: String?, catalog:
                         if (catalog) add(null)
                         add("")
                     }
-                    addAll(categories.filter { it.contains(name, true) })
+                    val terms = FoodName(name).parts
+                    addAll(categories.filter { category ->
+                        val normalized = FoodName(category).normalized
+                        terms.all { it in normalized }
+                    })
                 }
                 items(options) { category ->
                     ListItem(modifier = Modifier.clickable { select(category) }, headlineContent = {

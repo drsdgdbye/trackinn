@@ -5,7 +5,10 @@ import pro.drsdgdbye.trackinn.domain.calorie.model.*
 
 interface ProductRepository {
     suspend fun byBarcode(barcode: String): Product?
-    fun search(query: String, limit: Int, category: String?, recent: Boolean): Flow<List<Product>>
+    fun catalog(limit: Int, category: String?, recent: Boolean): Flow<List<Product>>
+    fun index(category: String?, recent: Boolean): Flow<List<SearchEntry>>
+    suspend fun byIds(ids: List<Long>): List<Product>
+    fun usage(since: Long, type: String?): Flow<Map<FoodKey, FoodUsage>>
     fun categories(): Flow<List<String>>
     suspend fun dishCount(id: Long): Int
     suspend fun matchingId(name: String, excluding: Long): Long?

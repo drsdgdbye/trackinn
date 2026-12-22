@@ -430,4 +430,11 @@
     <string name="macro_in_progress">В процессе</string>
     <string name="macro_no_macros">Нет данных БЖУ</string>
     <string name="macro_no_entries">Нет данных за день</string>
+    <string name="recent_meal_items">Недавно добавленные</string>
+    <string name="recent_meal_portion">Последняя порция: %1$d %2$s</string>
+    <string name="search_similar">Похожие результаты</string>
+    <string name="search_contains">В составе: %s</string>
+    <string name="food_query_history">История поиска</string>
+    <string name="food_query_remove">Убрать из истории: %s</string>
+    <string name="food_result_count">Найдено: %d</string>
 </resources>

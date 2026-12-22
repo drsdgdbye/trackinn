@@ -15,13 +15,31 @@ TrackInn is built around four independent modules that can be enabled or disable
 
 A simple task list with manual ordering. Tasks can be reordered via drag-and-drop. Each task optionally has a deadline (date + time), and the text color gradually shifts from the theme’s text color to amber and red as the deadline approaches. Tasks can be added to Google Calendar with one tap. A top bar provides quick access to clear all completed tasks.
 
-Swipe right to complete or reopen a task, or left to delete it after confirmation. Share text or a link from another Android app to open a new task draft in TrackInn. If a draft is already open, you can keep editing it or replace its text.
+Double-tap a task to copy its text. Swipe right to complete or reopen it, or left to delete it after confirmation. Share text or a link from another Android app to open a new task draft in TrackInn. If a draft is already open, you can keep editing it or replace its text.
 
 ### Calorie tracker
 
 Track meals across four categories: breakfast, lunch, snack, dinner. The app maintains a local product database with per-100g nutritional values (calories, protein, fat, carbs) and supports composite dishes — recipes made of multiple ingredients with automatic calorie calculation. A built-in product editor lets you manage your food database. The daily summary shows progress toward your calorie goal and how many calories you’re over it. The diary and statistics share a color-coded breakdown of protein, fat and carbs. A statistics screen provides a dashboard with daily/weekly/monthly summaries, bar charts, and a GitHub-style heatmap calendar.
 
 Swipe right on a meal entry to edit its name or portion size without changing the catalog product. Swipe left to delete the entry after confirmation.
+
+#### Find and repeat meals
+
+With the search field empty, **Recently added** shows up to 20 distinct foods from all meals. Tap one to reuse its last portion, or adjust the amount before adding it. The card shows nutrition for that portion rather than for 100 g or 100 ml.
+
+Search by word fragments in any order, by recipe ingredients, or by a local barcode. For example, `bre chick` matches “Chicken breast”, and `banana milk` can find a smoothie containing both. Matches are highlighted. If nothing matches directly, TrackInn looks for similar spellings. Among equally relevant results, it favors foods you use often, especially for the selected meal.
+
+**All**, **Products**, and **Dishes** show counts for the full result set, including items loaded as you scroll. Selecting a result saves the query on this device. Tap one of the last 10 distinct queries to repeat it, or tap its × to remove it.
+
+#### Macro targets
+
+Enable **Settings → Goals → Macro targets** to split your daily calories between protein, fat, and carbs. The default is 30/30/40. Changes save when the percentages total 100. The diary shows grams consumed, targets, and the difference for each macro.
+
+In **Macro balance**, tap a day to see how it compares with your current targets. A day meets the goal at 60–100% of daily calories when each macro is within 5 percentage points of its target. Days without entries and an unfinished day in progress are excluded from the success rate.
+
+#### Share products and recipes
+
+Double-tap a catalog card to copy it, then paste it into a message. Recipes include ingredient quantities and cooked weight. To import, copy the full message and tap the clipboard icon in **Products** or **Dishes**, or share the text to TrackInn through Android. Review the matches and resolve any conflicts before saving.
 
 #### Barcode lookup
 

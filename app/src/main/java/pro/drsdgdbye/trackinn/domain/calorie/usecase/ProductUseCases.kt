@@ -4,11 +4,6 @@ import kotlinx.coroutines.flow.Flow
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.ProductRepository
 
-class SearchProductsUseCase(private val repository: ProductRepository) {
-    operator fun invoke(query: String, limit: Int, category: String? = null, recent: Boolean = false): Flow<List<Product>> =
-        repository.search(query.trim(), limit, category, recent)
-}
-
 class ObserveCategoriesUseCase(private val repository: ProductRepository) {
     operator fun invoke() = repository.categories()
 }

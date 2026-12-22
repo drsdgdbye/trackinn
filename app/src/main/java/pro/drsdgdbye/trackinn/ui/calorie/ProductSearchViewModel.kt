@@ -4,35 +4,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import pro.drsdgdbye.trackinn.di.appContainer
-import pro.drsdgdbye.trackinn.domain.calorie.model.Product
+import pro.drsdgdbye.trackinn.domain.calorie.model.FoodSearchRequest
+import pro.drsdgdbye.trackinn.domain.calorie.model.FoodFilter
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.GetProductUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 
-data class ProductPage(val query: String = "", val limit: Int = 30, val products: List<Product> = emptyList(), val loading: Boolean = false)
-
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class ProductSearchViewModel(
-    search: SearchProductsUseCase,
-    private val getProduct: GetProductUseCase
-) : ViewModel() {
-    private val request = MutableStateFlow(ProductPage())
-    val page = request.flatMapLatest { page ->
-        flow {
-            emit(page.copy(loading = page.query.isNotBlank()))
-            if (page.query.isNotBlank()) {
-                delay(200)
-                emitAll(search(page.query, page.limit + 1).map { page.copy(products = it) })
-            }
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProductPage())
+class ProductSearchViewModel(search: SearchProductsUseCase, private val getProduct: GetProductUseCase) : ViewModel() {
+    private val request = MutableStateFlow(FoodSearchRequest())
     val input = request.asStateFlow()
+    val page = search(input).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    fun search(text: String) { request.value = ProductPage(text) }
+    fun search(text: String) { request.update { it.copy(query = text, limit = 30) } }
+    fun scope(filter: FoodFilter, dishes: Boolean, mealType: String?) {
+        request.update { it.copy(filter = filter, dishes = dishes, mealType = mealType, limit = 30) }
+    }
     fun more() { request.update { it.copy(limit = it.limit + 30) } }
-
     suspend fun savedProduct(id: Long) = getProduct(id)
 
     companion object {

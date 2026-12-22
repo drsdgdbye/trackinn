@@ -6,6 +6,13 @@ import pro.drsdgdbye.trackinn.domain.calorie.repository.MealRepository
 
 class AddMealItemUseCase(private val repository: MealRepository) {
     suspend operator fun invoke(mealType: String, date: Long, food: Food, grams: Int) {
+        val recent = food.previousPortion
+        require(grams > 0)
+        if (recent != null) {
+            val item = if (grams == recent.weight) recent else recent.resized(grams)
+            repository.addItem(item.copy(id = 0, mealId = repository.getOrCreateMeal(date, mealType)))
+            return
+        }
         val portion = requireNotNull(food.portion(grams))
         val base = requireNotNull(food.portion(100))
         repository.addItem(MealItem(

@@ -16,6 +16,8 @@ import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.MealRepository
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.UpdateMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDailyMealsUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveRecentMealItemsUseCase
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.AddMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.todo.model.deadlineUrgency
 
 class DomainTest {
@@ -83,6 +85,35 @@ class DomainTest {
     }
 
     private val item = MealItem(41, 12, productId = 23, name = "Рис", weight = 100, calories = 131.0, proteinPer100 = 7.0)
+
+    @Test
+    fun recentPortionsKeepLatestEntriesAndCanBeRepeated() = runBlocking {
+        val latest = item.copy(id = 1, weight = 200, calories = 262.0, protein = 14.0)
+        var saved: MealItem? = null
+        val history = (1L..21L).map { id ->
+            MealItemWithDate(item.copy(id = id + 100, productId = null, compositeDishId = id), id)
+        } + listOf(MealItemWithDate(item, 22), MealItemWithDate(latest, 23))
+        val repository = object : MealRepository {
+            override fun getAllItemsWithDate() = flowOf(history)
+            override suspend fun getOrCreateMeal(date: Long, type: String) = 99L
+            override suspend fun addItem(item: MealItem): Long {
+                saved = item
+                return 1L
+            }
+            override fun getMealsByDate(date: Long) = error("Не используется")
+            override fun getItemsByDate(date: Long) = error("Не используется")
+            override suspend fun updateItem(item: MealItem) = error("Не используется")
+            override suspend fun deleteItem(itemId: Long) = error("Не используется")
+            override suspend fun deleteAll() = error("Не используется")
+        }
+        val recent = ObserveRecentMealItemsUseCase(repository)().first()
+        assertEquals(latest, recent.first())
+        assertEquals((21L downTo 2L).toList(), recent.drop(1).map { it.compositeDishId })
+        val food = Food(latest)
+        assertEquals(131.0, food.portion(100)!!.calories, 0.0)
+        AddMealItemUseCase(repository)("DINNER", 24, food, 200)
+        assertEquals(latest.copy(id = 0, mealId = 99), saved)
+    }
 
     @Test
     fun dailyTotalsUseOnlyMatchingMealsAndRecalculatePortions() = runBlocking {

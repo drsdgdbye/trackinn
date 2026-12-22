@@ -17,7 +17,7 @@ internal class OpenFoodFactsCatalog : BarcodeCatalog {
             connection.connectTimeout = 3500
             connection.readTimeout = 3500
             connection.instanceFollowRedirects = false
-            connection.setRequestProperty("User-Agent", "TrackInn/1.3.9 (https://github.com/drsdgdbye/trackinn)")
+            connection.setRequestProperty("User-Agent", "TrackInn/1.3.10 (https://github.com/drsdgdbye/trackinn)")
             when (connection.responseCode) {
                 404 -> null
                 200 -> parseFoodFacts(connection.inputStream.bufferedReader().use { it.readText() }, code)

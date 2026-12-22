@@ -20,6 +20,7 @@ fun AddMealScreen(
     onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit, onScan: () -> Unit
 ) {
     val recipes by viewModel.recipes.collectAsState()
+    val recent by viewModel.recent.collectAsState()
     val selected by viewModel.selected.collectAsState()
     val saving by viewModel.saving.collectAsState()
     val failed by viewModel.failed.collectAsState()
@@ -46,12 +47,13 @@ fun AddMealScreen(
         Box(Modifier.fillMaxSize().padding(padding).padding(top = CardGap)) {
             FoodPicker(onProduct = { viewModel.select(Food(it)) }, recipes = recipes,
                 onCreateProduct = onCreateProduct, productId = productId, productConsumed = productConsumed, onScan = onScan,
-                onRecipe = viewModel::select, onCreateDish = onCreateDish)
+                onRecipe = { viewModel.select(it) }, onCreateDish = onCreateDish, recent = recent,
+                mealType = mealType, onSearchResult = viewModel::select)
         }
     }
     selected?.let { food ->
         ModalBottomSheet(onDismissRequest = { viewModel.select(null) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            FoodQuantity(food, minOf(100, food.cookedGrams), title,
+            FoodQuantity(food, viewModel.lastWeight ?: food.previousPortion?.weight ?: minOf(100, food.cookedGrams), title,
                 onConfirm = { viewModel.addItem(mealType, date, it, onItemAdded) }, busy = saving, failed = failed)
         }
     }

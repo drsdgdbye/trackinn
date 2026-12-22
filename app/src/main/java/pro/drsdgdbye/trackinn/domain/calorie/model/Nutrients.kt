@@ -13,11 +13,14 @@ data class Food(
     val ingredients: List<Ingredient>,
     val cookedGrams: Int,
     val dishId: Long? = null,
-    val productId: Long? = null
+    val productId: Long? = null,
+    val previousPortion: MealItem? = null
 ) {
     constructor(product: Product) : this(product.name, listOf(Ingredient(product, 100)), 100, productId = product.id)
 
-    val milliliters = productId != null && ingredients.singleOrNull()?.product?.unit == "ML"
+    constructor(item: MealItem) : this(item.name, emptyList(), item.weight, item.compositeDishId, item.productId, item)
+
+    val milliliters = previousPortion?.milliliters ?: (productId != null && ingredients.singleOrNull()?.product?.unit == "ML")
     val ingredientGrams = if (ingredients.all { it.product?.unit == "GRAM" }) ingredients.sumOf { it.grams.toLong() } else null
     private val complete = ingredients.isNotEmpty() && ingredients.all { it.product != null && it.grams > 0 }
 
@@ -30,6 +33,11 @@ data class Food(
             amount(Product::fatPer100), amount(Product::carbsPer100))
     }
 
-    val total = calculate(1, 1)
-    fun portion(grams: Int) = if (grams > 0 && cookedGrams > 0) calculate(grams, cookedGrams) else null
+    val total = previousPortion?.let { portion(cookedGrams) } ?: calculate(1, 1)
+    fun portion(grams: Int): Nutrients? {
+        if (grams <= 0 || cookedGrams <= 0) return null
+        val item = previousPortion ?: return calculate(grams, cookedGrams)
+        val portion = if (grams == item.weight) item else item.resized(grams)
+        return Nutrients(portion.calories, portion.protein, portion.fat, portion.carbs)
+    }
 }

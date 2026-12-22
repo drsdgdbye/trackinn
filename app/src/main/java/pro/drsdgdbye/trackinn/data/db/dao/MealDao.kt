@@ -15,8 +15,21 @@ data class MealItemWithDate(
     val date: Long
 )
 
+data class UsageRow(val productId: Long?, val compositeDishId: Long?, val count: Int, val sameMeal: Int,
+                    val lastId: Long, val weight: Int, val milliliters: Boolean)
+
 @Dao
 interface MealDao {
+    @Query("""SELECT stats.*, item.weight, item.milliliters FROM (
+        SELECT i.productId, i.compositeDishId, MAX(i.id) AS lastId,
+            SUM(CASE WHEN m.date >= :since THEN 1 ELSE 0 END) AS count,
+            SUM(CASE WHEN m.date >= :since AND m.type = :type THEN 1 ELSE 0 END) AS sameMeal
+        FROM meal_items i JOIN meals m ON m.id = i.mealId
+        WHERE i.weight > 0 AND (i.productId IS NOT NULL OR i.compositeDishId IS NOT NULL)
+        GROUP BY i.productId, i.compositeDishId
+    ) stats JOIN meal_items item ON item.id = stats.lastId""")
+    fun usage(since: Long, type: String?): Flow<List<UsageRow>>
+
     @Query("SELECT * FROM meals ORDER BY date ASC, type ASC")
     fun getAll(): Flow<List<MealEntity>>
 

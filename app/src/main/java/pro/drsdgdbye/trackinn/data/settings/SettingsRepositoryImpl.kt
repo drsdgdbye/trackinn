@@ -16,6 +16,7 @@ import pro.drsdgdbye.trackinn.domain.settings.repository.SettingsRepository
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 object SettingsKeys {
+    val FOOD_QUERIES = stringPreferencesKey("food_queries")
     val CALORIES_DAILY_GOAL = intPreferencesKey("calories_daily_goal")
     val MACRO_ENABLED = booleanPreferencesKey("macro_goal_enabled")
     val MACRO_PROTEIN = intPreferencesKey("macro_protein_percent")
@@ -35,6 +36,16 @@ object SettingsKeys {
 }
 
 class SettingsRepositoryImpl(private val context: Context) : SettingsRepository {
+    override val foodQueries = context.dataStore.data.map { preferences ->
+        preferences[SettingsKeys.FOOD_QUERIES].orEmpty().lines().filterNot(String::isBlank)
+    }
+
+    override suspend fun updateFoodQueries(transform: (List<String>) -> List<String>) {
+        context.dataStore.edit { preferences ->
+            val key = SettingsKeys.FOOD_QUERIES
+            preferences[key] = transform(preferences[key].orEmpty().lines().filterNot(String::isBlank)).joinToString("\n")
+        }
+    }
 
     private val defaults = AppSettings()
 

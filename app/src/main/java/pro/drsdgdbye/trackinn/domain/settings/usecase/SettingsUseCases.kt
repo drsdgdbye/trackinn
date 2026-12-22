@@ -13,6 +13,23 @@ class SetCaloriesDailyGoalUseCase(private val repository: SettingsRepository) {
         repository.setCaloriesDailyGoal(goal)
 }
 
+class ObserveFoodQueriesUseCase(private val repository: SettingsRepository) {
+    operator fun invoke() = repository.foodQueries
+}
+
+class UpdateFoodQueriesUseCase(private val repository: SettingsRepository) {
+    suspend operator fun invoke(text: String, remove: Boolean) {
+        val query = text.trim().replace(Regex("\\s+"), " ")
+        if (query.isEmpty() || query.length > 256) return
+        repository.updateFoodQueries { old -> updatedQueries(old, query, remove) }
+    }
+}
+
+internal fun updatedQueries(old: List<String>, query: String, remove: Boolean): List<String> {
+    val others = old.filterNot { it.equals(query, ignoreCase = true) }
+    return if (remove) others else (listOf(query) + others).take(10)
+}
+
 class SetMacroGoalUseCase(private val repository: SettingsRepository) {
     suspend operator fun invoke(goal: MacroGoal) = repository.setMacroGoal(goal)
 }

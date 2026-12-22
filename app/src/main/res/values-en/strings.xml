@@ -430,4 +430,11 @@
     <string name="macro_in_progress">In progress</string>
     <string name="macro_no_macros">No macro data</string>
     <string name="macro_no_entries">No data for this day</string>
+    <string name="recent_meal_items">Recently added</string>
+    <string name="recent_meal_portion">Last portion: %1$d %2$s</string>
+    <string name="search_similar">Similar results</string>
+    <string name="search_contains">Contains: %s</string>
+    <string name="food_query_history">Search history</string>
+    <string name="food_query_remove">Remove from history: %s</string>
+    <string name="food_result_count">Found: %d</string>
 </resources>

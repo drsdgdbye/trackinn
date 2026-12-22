@@ -23,7 +23,7 @@ class AppContainer(context: Context) {
 
     private val mealRepository by lazy { MealRepositoryImpl(db.mealDao()) }
 
-    private val productRepository by lazy { ProductRepositoryImpl(db.productDao()) }
+    private val productRepository by lazy { ProductRepositoryImpl(db.productDao(), db.mealDao()) }
     private val foodCards by lazy { FoodCardRepositoryImpl(db) }
     val exportFoodCard by lazy { ExportFoodCardUseCase() }
     val previewFoodCard by lazy { PreviewFoodCardUseCase(foodCards) }
@@ -60,7 +60,7 @@ class AppContainer(context: Context) {
     val calculateMeditationHistory = CalculateMeditationHistoryUseCase()
     val recordSession by lazy { RecordSessionUseCase(savedTimerRepository) }
     val reorderTimers by lazy { ReorderTimersUseCase(savedTimerRepository) }
-    val searchProducts by lazy { SearchProductsUseCase(productRepository) }
+    val searchProducts by lazy { SearchProductsUseCase(productRepository, compositeDishRepository) }
     val observeCategories by lazy { ObserveCategoriesUseCase(productRepository) }
     val countProductDishes by lazy { CountProductDishesUseCase(productRepository) }
     val getProduct by lazy { GetProductUseCase(productRepository) }
@@ -73,8 +73,11 @@ class AppContainer(context: Context) {
     val deleteDish by lazy { DeleteDishUseCase(compositeDishRepository) }
     val calculateCalorieHistory = CalculateCalorieHistoryUseCase()
     val observeMealHistory by lazy { ObserveMealHistoryUseCase(mealRepository) }
+    val observeRecentMealItems by lazy { ObserveRecentMealItemsUseCase(mealRepository) }
     val deleteMealItem by lazy { DeleteMealItemUseCase(mealRepository) }
     val observeSettings by lazy { ObserveSettingsUseCase(settingsRepository) }
+    val observeFoodQueries by lazy { ObserveFoodQueriesUseCase(settingsRepository) }
+    val updateFoodQueries by lazy { UpdateFoodQueriesUseCase(settingsRepository) }
     val setCaloriesDailyGoal by lazy { SetCaloriesDailyGoalUseCase(settingsRepository) }
     val setMacroGoal by lazy { SetMacroGoalUseCase(settingsRepository) }
     val setTheme by lazy { SetThemeUseCase(settingsRepository) }
