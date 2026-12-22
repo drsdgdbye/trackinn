@@ -5,7 +5,8 @@ import pro.drsdgdbye.trackinn.domain.calorie.model.normalizeBarcode
 import androidx.room.withTransaction
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
-import com.google.gson.reflect.TypeToken
+import com.google.gson.JsonArray
+import pro.drsdgdbye.trackinn.domain.calorie.model.catalogKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -28,6 +29,11 @@ class BackupRepositoryImpl(
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
     override suspend fun exportToJson(): String = withContext(Dispatchers.IO) {
+        val snapshot = db.withTransaction { snapshot() }
+        gson.toJson(snapshot)
+    }
+
+    private suspend fun snapshot(): ExportData {
         val products = db.productDao().getAll().first()
         val dishes = db.compositeDishDao().getAll().first()
         val allIngredients = mutableListOf<CompositeDishIngredientEntity>()
@@ -54,6 +60,7 @@ class BackupRepositoryImpl(
             "theme" to preferences.theme.name,
             "color_theme" to preferences.colorTheme.name,
             "language" to preferences.language,
+            "food_queries" to settingsRepository.foodQueries.first(),
             "module_todo" to preferences.moduleTodo,
             "module_calories" to preferences.moduleCalories,
             "module_meditation" to preferences.moduleMeditation,
@@ -64,7 +71,7 @@ class BackupRepositoryImpl(
             "weight_weigh_in_day" to preferences.weightWeighInDay,
         )
 
-        val exportData = ExportData(
+        return ExportData(
             products = products,
             compositeDishes = dishes,
             compositeDishIngredients = allIngredients,
@@ -77,8 +84,17 @@ class BackupRepositoryImpl(
             waistEntries = measurements.filter { it.type == MeasurementType.WAIST.name }.map { WaistBackup(it.id, it.value, it.recordedAt) },
             settings = settings
         )
+    }
 
-        gson.toJson(exportData)
+    override suspend fun exportProductsToJson(): String = withContext(Dispatchers.IO) {
+        val catalog = db.productDao().getAll().first().map { product ->
+            product.validateNutrition()
+            gson.toJsonTree(product).asJsonObject.apply {
+                remove("id")
+                remove("lastModified")
+            }
+        }
+        gson.toJson(catalog)
     }
 
     override suspend fun importFromJson(json: String): Result<Unit> = withContext(Dispatchers.IO) {
@@ -122,9 +138,8 @@ class BackupRepositoryImpl(
             data.settings["theme"]?.let {
                 settingsRepository.setTheme(ThemeMode.valueOf(it as String))
             }
-            data.settings["language"]?.let {
-                settingsRepository.setLanguage(it as? String)
-            }
+            settingsRepository.setLanguage(data.settings["language"] as? String)
+            settingsRepository.updateFoodQueries { data.settings.foodQueries() }
             data.settings["module_todo"]?.let {
                 settingsRepository.setModuleEnabled("todo", it as Boolean)
             }
@@ -153,15 +168,18 @@ class BackupRepositoryImpl(
 
     override suspend fun importProductsFromJson(json: String): Result<Int> = withContext(Dispatchers.IO) {
         try {
-            val type = object : TypeToken<List<ProductEntity>>() {}.type
-            val products = gson.fromJson<List<ProductEntity>>(json, type).map { it.normalizedBarcode() }
-            products.forEach { it.validateNutrition() }
+            val products = parseProducts(json, gson)
             val count = db.withTransaction {
-                val names = db.productDao().getNames().toMutableSet()
+                val existing = db.productDao().importNames()
+                val names = existing.mapTo(mutableSetOf()) { it.name.catalogKey() }
+                val codes = existing.mapNotNullTo(mutableSetOf()) { it.barcode }
                 val additions = products.filter { product ->
-                    val code = product.barcode
-                    (code == null || db.productDao().byBarcode(code) == null) && names.add(product.name)
-                }.distinctBy { it.barcode ?: it.name }.map { it.copy(id = 0) }
+                    val name = product.name.catalogKey()
+                    if (name in names || product.barcode in codes) false else {
+                        product.barcode?.let(codes::add)
+                        names.add(name)
+                    }
+                }
                 db.productDao().insertAll(additions).size
             }
             Result.success(count)
@@ -173,7 +191,32 @@ class BackupRepositoryImpl(
     }
 }
 
+internal fun parseProducts(json: String, gson: com.google.gson.Gson): List<ProductEntity> {
+    val rows = requireNotNull(gson.fromJson(json, JsonArray::class.java))
+    val now = System.currentTimeMillis()
+    return rows.mapIndexed { index, element ->
+        val row = element.asJsonObject
+        require(row["name"]?.let { it.isJsonPrimitive && it.asJsonPrimitive.isString && it.asString.isNotBlank() } == true) {
+            "Нет названия продукта №${index + 1}"
+        }
+        for (field in listOf("category", "barcode", "unit")) {
+            val value = row[field] ?: continue
+            require(value.isJsonNull || value.isJsonPrimitive && value.asJsonPrimitive.isString)
+        }
+        for (field in listOf("caloriesPer100", "proteinPer100", "fatPer100", "carbsPer100")) {
+            val value = row[field]
+            require(value != null && value.isJsonPrimitive && value.asJsonPrimitive.isNumber) { "№${index + 1}: $field" }
+        }
+        row.remove("id")
+        row.addProperty("lastModified", now)
+        if (!row.has("unit")) row.addProperty("unit", "GRAM")
+        require(row["unit"].asJsonPrimitive.isString)
+        gson.fromJson(row, ProductEntity::class.java).normalizedBarcode().also { it.validateNutrition() }
+    }
+}
+
 private fun ProductEntity.validateNutrition() {
+    require(name.isNotBlank() && unit in setOf("GRAM", "ML")) { "Некорректное название или единица измерения" }
     require(listOf(caloriesPer100, proteinPer100, fatPer100, carbsPer100).all { it in 0.0..Int.MAX_VALUE.toDouble() }) {
         "Некорректные КБЖУ продукта"
     }
@@ -185,9 +228,14 @@ private fun ProductEntity.normalizedBarcode() = copy(barcode = barcode?.takeIf {
 
 internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     val root = gson.fromJson(json, JsonObject::class.java)
-    require(root.has("version"))
+    require(root["version"]?.let { it.isJsonPrimitive && it.asJsonPrimitive.isNumber && it.asDouble == 1.0 } == true)
     for (field in listOf("products", "compositeDishes", "compositeDishIngredients", "meals", "mealItems", "tasks", "savedTimers", "meditationSessions")) {
         require(root[field]?.isJsonArray == true) { "Некорректный раздел копии: $field" }
+    }
+    root.getAsJsonArray("products").forEach {
+        val product = it.asJsonObject
+        require(product["caloriesPer100"]?.isJsonPrimitive == true && product["caloriesPer100"].asJsonPrimitive.isNumber)
+        if (!product.has("unit")) product.addProperty("unit", "GRAM")
     }
     val data = gson.fromJson(root, ExportData::class.java)
     require(data.version == 1)
@@ -198,6 +246,7 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     data.weightEntries.forEach { validateMeasurement(it.id, it.weightKg, it.recordedAt) }
     data.waistEntries.forEach { validateMeasurement(it.id, it.waistCm, it.recordedAt) }
     data.settings.macroGoal()
+    data.settings.foodQueries()
     data.products.forEach { it.validateNutrition() }
     for (item in data.mealItems) {
         require(listOf(item.calories, item.proteinPer100, item.fatPer100, item.carbsPer100,
@@ -208,10 +257,14 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
         when (key) {
             "theme" -> ThemeMode.valueOf(value as String)
             "color_theme" -> ColorTheme.valueOf(value as String)
-            "language" -> require(value is String)
+            "language" -> require(value == "ru" || value == "en")
             "waist_tracking_enabled" -> require(value is Boolean)
             "waist_target" -> require(value is Number && value.toFloat().isFinite() && value.toDouble() >= 0)
-            "calories_daily_goal", "weight_target", "weight_weigh_in_day" -> require(value is Number)
+            "weight_target" -> require(value is Number && value.toFloat().isFinite() && value.toDouble() >= 0)
+            "calories_daily_goal", "weight_weigh_in_day" -> {
+                val max = if (key == "weight_weigh_in_day") 7 else Int.MAX_VALUE
+                require(value is Number && value.toInt() in 1..max && value.toDouble() == value.toInt().toDouble())
+            }
             "module_todo", "module_calories", "module_meditation", "module_weight" -> require(value is Boolean)
         }
     }
@@ -219,6 +272,15 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     val codes = products.mapNotNull { it.barcode }
     require(codes.size == codes.toSet().size) { "В резервной копии повторяется штрихкод" }
     return data.copy(products = products)
+}
+
+private fun Map<String, Any?>.foodQueries(): List<String> {
+    val queries = this["food_queries"] ?: return emptyList()
+    require(queries is List<*> && queries.size <= 10)
+    return queries.map {
+        require(it is String && it.isNotBlank() && it.length <= 256 && '\n' !in it && '\r' !in it)
+        it
+    }
 }
 
 internal fun Map<String, Any?>.macroGoal(): MacroGoal {

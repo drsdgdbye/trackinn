@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.backup.usecase.ExportBackupUseCase
+import pro.drsdgdbye.trackinn.domain.backup.usecase.ExportProductsUseCase
 import pro.drsdgdbye.trackinn.domain.backup.usecase.ImportProductsUseCase
 import pro.drsdgdbye.trackinn.domain.backup.usecase.RestoreBackupUseCase
 import pro.drsdgdbye.trackinn.domain.settings.model.ColorTheme
@@ -38,6 +39,7 @@ class SettingsViewModel(
     private val setMacroGoalUseCase: SetMacroGoalUseCase,
     observeSettings: ObserveSettingsUseCase,
     private val exportBackup: ExportBackupUseCase,
+    private val exportProducts: ExportProductsUseCase,
     private val restoreBackup: RestoreBackupUseCase,
     private val importProducts: ImportProductsUseCase,
     private val setModuleEnabled: SetModuleEnabledUseCase,
@@ -58,6 +60,7 @@ class SettingsViewModel(
     fun setMacroGoal(goal: MacroGoal) { viewModelScope.launch { setMacroGoalUseCase(goal) } }
     val settings = observeSettings()
     suspend fun exportToJson() = exportBackup()
+    suspend fun exportProductsToJson() = exportProducts()
     suspend fun importFromJson(json: String) = restoreBackup(json)
     suspend fun importProductsFromJson(json: String) = importProducts(json)
 
@@ -118,6 +121,7 @@ class SettingsViewModel(
                     container.setMacroGoal,
                     container.observeSettings,
                     container.exportBackup,
+                    container.exportProducts,
                     container.restoreBackup,
                     container.importProducts,
                     container.setModuleEnabled,

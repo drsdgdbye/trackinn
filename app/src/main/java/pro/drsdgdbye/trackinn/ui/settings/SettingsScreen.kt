@@ -1,8 +1,9 @@
 package pro.drsdgdbye.trackinn.ui.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,57 +64,65 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         }
     }
 
-    val strImportDone = stringResource(R.string.import_done)
-    val strImportError = stringResource(R.string.import_error)
-    val strImportReadError = stringResource(R.string.import_read_error)
-    val strImportProductsDone = stringResource(R.string.import_products_done)
-    val strExportCopied = stringResource(R.string.export_copied)
-    val strExportError = stringResource(R.string.export_error)
-
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
+    var pendingRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val savedMessage = stringResource(R.string.export_saved)
+    val restoredMessage = stringResource(R.string.import_done)
+    val productsMessage = stringResource(R.string.import_products_done)
+    var productsOnly by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    fun transfer(uri: Uri, export: Boolean, catalog: Boolean) {
+        if (busy) return
+        busy = true
+        scope.launch {
             try {
-                val inputStream = context.contentResolver.openInputStream(it)
-                val json = inputStream?.bufferedReader()?.use { reader -> reader.readText() }
-                if (json != null) {
-                    scope.launch {
-                        val result = settingsViewModel.importFromJson(json)
-                        if (result.isSuccess) {
-                            Toast.makeText(context, strImportDone, Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, String.format(strImportError, result.exceptionOrNull()?.message), Toast.LENGTH_LONG).show()
-                        }
+                val message = if (export) {
+                    val json = if (catalog) settingsViewModel.exportProductsToJson() else settingsViewModel.exportToJson()
+                    withContext(Dispatchers.IO) {
+                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(json) }
+                    }
+                    savedMessage
+                } else {
+                    val json = withContext(Dispatchers.IO) {
+                        requireNotNull(context.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+                    }
+                    if (catalog) productsMessage.format(settingsViewModel.importProductsFromJson(json).getOrThrow())
+                    else {
+                        settingsViewModel.importFromJson(json).getOrThrow()
+                        restoredMessage
                     }
                 }
-            } catch (e: Exception) {
-                Toast.makeText(context, strImportReadError, Toast.LENGTH_SHORT).show()
-            }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                val error = when {
+                    export -> R.string.export_error
+                    catalog -> R.string.import_products_error
+                    else -> R.string.import_error
+                }
+                Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            } finally { busy = false }
         }
     }
-
-    val importProductsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            try {
-                val inputStream = context.contentResolver.openInputStream(it)
-                val json = inputStream?.bufferedReader()?.use { reader -> reader.readText() }
-                if (json != null) {
-                    scope.launch {
-                        val result = settingsViewModel.importProductsFromJson(json)
-                        if (result.isSuccess) {
-                            Toast.makeText(context, String.format(strImportProductsDone, result.getOrNull()), Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, String.format(strImportError, result.exceptionOrNull()?.message), Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Toast.makeText(context, strImportReadError, Toast.LENGTH_SHORT).show()
-            }
-        }
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) transfer(uri, export = true, catalog = productsOnly)
+    }
+    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && productsOnly) transfer(uri, export = false, catalog = true) else pendingRestore = uri
+    }
+    fun chooseFile(export: Boolean, catalog: Boolean) {
+        productsOnly = catalog
+        if (export) {
+            val name = if (catalog) "products" else "backup"
+            saveFile.launch("trackinn-$name-${java.time.LocalDate.now()}.json")
+        } else openFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+    }
+    pendingRestore?.let { uri ->
+        AlertDialog(onDismissRequest = { pendingRestore = null }, title = { Text(stringResource(R.string.restore_title)) },
+            text = { Text(stringResource(R.string.restore_warning)) },
+            confirmButton = { TextButton({ pendingRestore = null; transfer(uri, export = false, catalog = false) }) {
+                Text(stringResource(R.string.restore_confirm), color = MaterialTheme.colorScheme.error)
+            } }, dismissButton = { TextButton({ pendingRestore = null }) { Text(cancelLabel) } })
     }
 
     val days = listOf(
@@ -194,24 +203,15 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     settings.weightWeighInDay, days) { scope.launch { settingsViewModel.setWeightWeighInDay(it) } }
             }
             SettingsGroup(R.string.settings_data) {
-                ActionRow(Icons.Outlined.ContentCopy, R.string.export_json, "settings.export.json") {
-                    scope.launch {
-                        try {
-                            val json = settingsViewModel.exportToJson()
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("trackinn_export", json))
-                            Toast.makeText(context, strExportCopied, Toast.LENGTH_SHORT).show()
-                        } catch (e: Exception) {
-                            Toast.makeText(context, String.format(strExportError, e.message), Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-                ActionRow(Icons.Outlined.FileOpen, R.string.import_json, "settings.import.json") {
-                    importLauncher.launch(arrayOf("application/json"))
-                }
-                ActionRow(Icons.Outlined.ShoppingBasket, R.string.import_products, "settings.import.products") {
-                    importProductsLauncher.launch(arrayOf("application/json"))
-                }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                ActionRow(Icons.Outlined.Save, R.string.export_json, "settings.export.json") { if (!busy) chooseFile(true, false) }
+                ActionRow(Icons.Outlined.Restore, R.string.import_json, "settings.import.json") { if (!busy) chooseFile(false, false) }
+            }
+            SettingsGroup(R.string.settings_catalog) {
+                ActionRow(Icons.Outlined.FileDownload, R.string.export_products, "settings.export.products") { if (!busy) chooseFile(true, true) }
+                ActionRow(Icons.Outlined.FileOpen, R.string.import_products, "settings.import.products") { if (!busy) chooseFile(false, true) }
+                Text(stringResource(R.string.import_products_hint), Modifier.padding(horizontal = PageInset, vertical = CardGap),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(stringResource(R.string.settings_version, version), Modifier.align(Alignment.CenterHorizontally).padding(bottom = PageInset),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

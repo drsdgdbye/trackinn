@@ -142,7 +142,8 @@
     <!-- Settings -->
     <string name="settings_title">Настройки</string>
     <string name="settings_modules">Модули</string>
-    <string name="settings_data">Данные</string>
+    <string name="settings_data">Резервная копия всех данных</string>
+    <string name="settings_catalog">Каталог продуктов</string>
 
     <string name="module_todo">Задачи</string>
     <string name="module_calories">Калории</string>
@@ -174,15 +175,20 @@
 
     <string name="daily_goal">Дневная цель (ккал)</string>
 
-    <string name="export_json">Экспорт в JSON</string>
-    <string name="import_json">Импорт из JSON</string>
-    <string name="import_products">Импорт продуктов из JSON</string>
-    <string name="export_copied">JSON скопирован в буфер обмена</string>
-    <string name="export_error">Ошибка экспорта: %s</string>
-    <string name="import_done">Импорт завершён</string>
-    <string name="import_error">Ошибка импорта: %s</string>
-    <string name="import_read_error">Ошибка чтения файла</string>
-    <string name="import_products_done">Импортировано %d продуктов</string>
+    <string name="export_json">Сохранить копию в файл</string>
+    <string name="import_json">Восстановить из файла</string>
+    <string name="export_products">Экспорт продуктов в файл</string>
+    <string name="import_products">Импорт продуктов из файла</string>
+    <string name="import_products_hint">Только продукты, без рецептов и дневника. При импорте из JSON совпадения по названию или штрихкоду пропускаются.</string>
+    <string name="restore_title">Заменить текущие данные?</string>
+    <string name="restore_warning">Данные всех разделов и настройки будут заменены содержимым резервной копии. Отменить это действие нельзя.</string>
+    <string name="restore_confirm">Восстановить</string>
+    <string name="export_saved">Файл JSON сохранён</string>
+    <string name="export_error">Не удалось сохранить файл JSON</string>
+    <string name="import_done">Данные восстановлены</string>
+    <string name="import_error">Не удалось восстановить данные. Проверьте файл резервной копии.</string>
+    <string name="import_products_error">Не удалось импортировать продукты. Проверьте формат каталога JSON.</string>
+    <string name="import_products_done">Добавлено продуктов: %d</string>
 
 
     <!-- Todo -->

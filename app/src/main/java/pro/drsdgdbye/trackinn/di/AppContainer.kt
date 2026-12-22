@@ -91,6 +91,7 @@ class AppContainer(context: Context) {
     val setWeightTarget by lazy { SetWeightTargetUseCase(settingsRepository) }
     val setWeightWeighInDay by lazy { SetWeightWeighInDayUseCase(settingsRepository) }
     val exportBackup by lazy { ExportBackupUseCase(backupRepository) }
+    val exportProducts by lazy { ExportProductsUseCase(backupRepository) }
     val restoreBackup by lazy { RestoreBackupUseCase(backupRepository) }
     val importProducts by lazy { ImportProductsUseCase(backupRepository) }
     val addMealItem by lazy { AddMealItemUseCase(mealRepository) }

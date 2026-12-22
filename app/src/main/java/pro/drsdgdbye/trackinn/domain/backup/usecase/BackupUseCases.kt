@@ -2,6 +2,10 @@ package pro.drsdgdbye.trackinn.domain.backup.usecase
 
 import pro.drsdgdbye.trackinn.domain.backup.repository.BackupRepository
 
+class ExportProductsUseCase(private val repository: BackupRepository) {
+    suspend operator fun invoke() = repository.exportProductsToJson()
+}
+
 class ExportBackupUseCase(private val repository: BackupRepository) {
     suspend operator fun invoke(): String =
         repository.exportToJson()

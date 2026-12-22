@@ -142,7 +142,8 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_modules">Modules</string>
-    <string name="settings_data">Data</string>
+    <string name="settings_data">Full backup</string>
+    <string name="settings_catalog">Product catalog</string>
 
     <string name="module_todo">Tasks</string>
     <string name="module_calories">Calories</string>
@@ -174,15 +175,20 @@
 
     <string name="daily_goal">Daily goal (kcal)</string>
 
-    <string name="export_json">Export to JSON</string>
-    <string name="import_json">Import from JSON</string>
-    <string name="import_products">Import products from JSON</string>
-    <string name="export_copied">JSON copied to clipboard</string>
-    <string name="export_error">Export error: %s</string>
-    <string name="import_done">Import completed</string>
-    <string name="import_error">Import error: %s</string>
-    <string name="import_read_error">File read error</string>
-    <string name="import_products_done">Imported %d products</string>
+    <string name="export_json">Save backup to file</string>
+    <string name="import_json">Restore from file</string>
+    <string name="export_products">Export products to file</string>
+    <string name="import_products">Import products from file</string>
+    <string name="import_products_hint">Products only, without recipes or diary entries. JSON import skips matching names or barcodes.</string>
+    <string name="restore_title">Replace current data?</string>
+    <string name="restore_warning">This will replace all records and settings with the contents of the backup. This cannot be undone.</string>
+    <string name="restore_confirm">Restore</string>
+    <string name="export_saved">JSON file saved</string>
+    <string name="export_error">Could not save the JSON file</string>
+    <string name="import_done">Backup restored</string>
+    <string name="import_error">Restore failed. Check the backup file.</string>
+    <string name="import_products_error">Import failed. Check the product catalog JSON format.</string>
+    <string name="import_products_done">Products added: %d</string>
 
 
     <!-- Todo -->

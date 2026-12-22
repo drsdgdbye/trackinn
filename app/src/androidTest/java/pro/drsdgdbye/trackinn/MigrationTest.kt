@@ -202,9 +202,11 @@ class MigrationTest {
     @Test
     fun hiddenWaistSurvivesBackupRestore() = runBlocking {
         val settings = object : pro.drsdgdbye.trackinn.domain.settings.repository.SettingsRepository {
-            override val foodQueries = kotlinx.coroutines.flow.flowOf(emptyList<String>())
-            override suspend fun updateFoodQueries(transform: (List<String>) -> List<String>) = Unit
-            override suspend fun setLanguage(lang: String?) = Unit
+            override val foodQueries = kotlinx.coroutines.flow.MutableStateFlow(listOf("молоко", "овсянка"))
+            override suspend fun updateFoodQueries(transform: (List<String>) -> List<String>) {
+                foodQueries.value = transform(foodQueries.value)
+            }
+            override suspend fun setLanguage(lang: String?) { settings.value = settings.value.copy(language = lang) }
             override val settings = kotlinx.coroutines.flow.MutableStateFlow(pro.drsdgdbye.trackinn.domain.settings.model.AppSettings())
             override suspend fun setWaist(enabled: Boolean, target: Float) {
                 settings.value = settings.value.copy(waistEnabled = enabled, waistTarget = target)
@@ -226,12 +228,32 @@ class MigrationTest {
             settings.setWaist(false, 85.5f)
             val original = dao.getAll().first()
             val json = backup.exportToJson()
+            settings.setLanguage("en")
+            settings.foodQueries.value = emptyList()
             dao.deleteAll()
             settings.setWaist(true, 0f)
             backup.importFromJson(json).getOrThrow()
             assertEquals(original, dao.getAll().first())
+            assertEquals(null, settings.settings.value.language)
+            assertEquals(listOf("молоко", "овсянка"), settings.foodQueries.value)
             assertEquals(false, settings.settings.first().waistEnabled)
             assertEquals(85.5f, settings.settings.first().waistTarget, 0f)
+            val catalog = """[{"name":"Молоко","unit":"ML","barcode":"4606068695224","category":"Milk",
+                "caloriesPer100":60.5,"proteinPer100":3.1,"fatPer100":3.2,"carbsPer100":4.7},
+                {"name":"Рис","caloriesPer100":131,"proteinPer100":3,"fatPer100":0,"carbsPer100":28}]"""
+            assertEquals(2, backup.importProductsFromJson(catalog).getOrThrow())
+            val exported = backup.exportProductsToJson()
+            assertTrue(!exported.contains("lastModified") && !exported.contains("\"id\""))
+            assertTrue(backup.importFromJson(exported).isFailure)
+            assertEquals(original, dao.getAll().first())
+            room.productDao().deleteAll()
+            assertEquals(2, backup.importProductsFromJson(exported).getOrThrow())
+            assertEquals(exported, backup.exportProductsToJson())
+            assertEquals(0, backup.importProductsFromJson(catalog.replace("Рис", " рис ").replace("Молоко", "Milk")).getOrThrow())
+            assertTrue(backup.importProductsFromJson(catalog.replace("Рис", "new").replace("fatPer100", "missing")).isFailure)
+            assertTrue(backup.importProductsFromJson(json).isFailure)
+            assertEquals(exported, backup.exportProductsToJson())
+            assertEquals(original, dao.getAll().first())
         } finally { room.close() }
     }
 
