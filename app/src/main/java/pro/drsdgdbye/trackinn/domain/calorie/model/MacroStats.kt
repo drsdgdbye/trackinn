@@ -5,7 +5,7 @@ import kotlin.math.abs
 import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
 import pro.drsdgdbye.trackinn.domain.settings.model.macroEnergyFactors
 
-enum class MacroDayStatus { EMPTY, NO_MACROS, IN_PROGRESS, LOW_ENERGY, HIGH_ENERGY, MET, ABOVE_5, ABOVE_10, ABOVE_15, ABOVE_20 }
+enum class MacroDayStatus { EMPTY, NO_MACROS, IN_PROGRESS, LOW_ENERGY, HIGH_ENERGY, MET, ABOVE_5, ABOVE_10, ABOVE_15 }
 
 data class MacroDay(val day: DailyStat, val shares: List<Double>?, val deltas: List<Double>?, val status: MacroDayStatus) {
     val deviation get() = deltas?.maxOf { abs(it) }
@@ -36,12 +36,11 @@ internal fun macroHistory(days: List<DailyStat>, logged: Set<LocalDate>, today: 
             delta != null && CalorieStats.isValidDay(day.calories, calories) && delta <= 5 + 1e-9 -> MacroDayStatus.MET
             day.date == today -> MacroDayStatus.IN_PROGRESS
             delta == null -> MacroDayStatus.NO_MACROS
-            day.calories > calories -> MacroDayStatus.HIGH_ENERGY
+            CalorieStats.isOverGoal(day.calories, calories) -> MacroDayStatus.HIGH_ENERGY
             !CalorieStats.isValidDay(day.calories, calories) -> MacroDayStatus.LOW_ENERGY
             delta <= 10 + 1e-9 -> MacroDayStatus.ABOVE_5
             delta <= 15 + 1e-9 -> MacroDayStatus.ABOVE_10
-            delta <= 20 + 1e-9 -> MacroDayStatus.ABOVE_15
-            else -> MacroDayStatus.ABOVE_20
+            else -> MacroDayStatus.ABOVE_15
         }
         MacroDay(day, actual, deltas, status)
     }, shares(included.sumOf { it.protein }, included.sumOf { it.fat }, included.sumOf { it.carbs }))

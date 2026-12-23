@@ -35,7 +35,7 @@ Search by word fragments in any order, by recipe ingredients, or by a local barc
 
 Enable **Settings → Goals → Macro targets** to split your daily calories between protein, fat, and carbs. The default is 30/30/40. Changes save when the percentages total 100. The diary shows grams consumed, targets, and the difference for each macro.
 
-In **Macro balance**, tap a day to see how it compares with your current targets. A day meets the goal at 60–100% of daily calories when each macro is within 5 percentage points of its target. Days without entries and an unfinished day in progress are excluded from the success rate.
+In **Macro balance**, tap a day to see how it compares with your current targets. Aim for 90–100% of daily calories. Up to 1% over still counts toward your calorie goal and streak. For macro balance, each macro must also be within 5 percentage points of its target. Days without entries and an unfinished day in progress are excluded from the success rate.
 
 #### Share products and recipes
 

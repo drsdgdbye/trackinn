@@ -29,12 +29,14 @@ class MacroGoalTest {
             return macroHistory(listOf(day), setOf(date), today, 2000, goal).days.single().status
         }
         for ((delta, expected) in listOf(0.0 to MET, 5.0 to MET, 5.001 to ABOVE_5, 10.0 to ABOVE_5,
-            10.001 to ABOVE_10, 15.0 to ABOVE_10, 15.001 to ABOVE_15, 20.0 to ABOVE_15, 20.001 to ABOVE_20)) {
+            10.001 to ABOVE_10, 15.0 to ABOVE_10, 15.001 to ABOVE_15, 20.0 to ABOVE_15, 20.001 to ABOVE_15)) {
             assertEquals(expected, status(2000.0, delta))
         }
-        assertEquals(LOW_ENERGY, status(1199.99, 0.0))
-        assertEquals(MET, status(1200.0, 0.0))
-        assertEquals(HIGH_ENERGY, status(2000.01, 0.0))
+        assertEquals(LOW_ENERGY, status(1799.99, 0.0))
+        assertEquals(MET, status(1800.0, 0.0))
+        assertEquals(MET, status(2020.0, 0.0))
+        assertEquals(ABOVE_5, status(2020.0, 6.0))
+        assertEquals(HIGH_ENERGY, status(2020.01, 0.0))
     }
 
     @Test fun periodExcludesEmptyAndUnfinishedDaysFromRateButUsesRecordedEnergy() {

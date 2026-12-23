@@ -35,14 +35,11 @@ internal fun MacroHistoryCard(history: MacroHistory, calories: Int) {
     val palette = MacroDayStatus.entries.map { status ->
         when (status) {
             EMPTY -> surface
-            NO_MACROS -> colors.outlineVariant
-            IN_PROGRESS -> colors.secondaryContainer
-            LOW_ENERGY, HIGH_ENERGY -> colors.outline
+            NO_MACROS, IN_PROGRESS, LOW_ENERGY, HIGH_ENERGY -> colors.outlineVariant
             MET -> accent
             ABOVE_5 -> lerp(surface, accent, .8f)
             ABOVE_10 -> lerp(surface, accent, .64f)
-            ABOVE_15 -> lerp(surface, accent, .48f)
-            ABOVE_20 -> lerp(surface, accent, .32f)
+            ABOVE_15 -> lerp(surface, accent, .4f)
         }
     }
     val locale = LocalConfiguration.current.locales[0]
@@ -58,15 +55,13 @@ internal fun MacroHistoryCard(history: MacroHistory, calories: Int) {
         HorizontalDivider()
         HistoryCalendar(dates, days.map { it.status.ordinal }, days.map {
             val status = stringResource(it.status.label)
-            it.deviation?.let { delta -> "$status · ${stringResource(R.string.macro_max_delta, delta.formatted())}" } ?: status
+            it.deviation?.let { delta -> "$status · ${stringResource(R.string.macro_max_delta, delta.tenths())}" } ?: status
         }, palette, index) { selectedDate = dates[it].toEpochDay() }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-            listOf(MET to "0–5", ABOVE_5 to ">5–10", ABOVE_10 to ">10–15", ABOVE_15 to ">15–20", ABOVE_20 to ">20").forEach { (status, range) ->
+            listOf(MET to "0–5", ABOVE_5 to ">5–10", ABOVE_10 to ">10–15", ABOVE_15 to ">15").forEach { (status, range) ->
                 Legend(palette[status.ordinal], stringResource(R.string.macro_points, range))
             }
-            Legend(palette[LOW_ENERGY.ordinal], stringResource(R.string.macro_outside_energy))
-            Legend(palette[IN_PROGRESS.ordinal], stringResource(R.string.macro_in_progress))
-            Legend(palette[NO_MACROS.ordinal], stringResource(R.string.macro_no_macros))
+            Legend(palette[LOW_ENERGY.ordinal], stringResource(R.string.macro_unscored))
         }
         Text(stringResource(R.string.macro_achieved_days, history.achieved, history.evaluated), style = MaterialTheme.typography.bodySmall)
         HorizontalDivider()
@@ -75,9 +70,17 @@ internal fun MacroHistoryCard(history: MacroHistory, calories: Int) {
         if (point.status != EMPTY) {
             Text(stringResource(R.string.calories_format, point.day.calories.formatted(), calories))
             MacroShareTable(target, point.shares, point.deltas)
-            point.deviation?.let { Text(stringResource(R.string.macro_max_delta, it.formatted())) }
+            point.deviation?.let { Text(stringResource(R.string.macro_max_delta, it.tenths())) }
         }
     }
+}
+
+@Composable
+private fun Double.tenths(signed: Boolean = false): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val value = String.format(locale, "%.1f", kotlin.math.abs(this))
+    if (!signed || value == String.format(locale, "%.1f", 0.0)) return value
+    return if (this < 0) "−$value" else "+$value"
 }
 
 @Composable
@@ -93,8 +96,8 @@ private fun MacroShareTable(target: List<Double>, actual: List<Double>?,
                             deltas: List<Double>? = actual?.zip(target) { a, t -> a - t }, showBars: Boolean = false) {
     val rows = listOf(
         stringResource(R.string.macro_target) to target.map { stringResource(R.string.macro_percent, it.formatted()) },
-        stringResource(R.string.macro_actual) to (actual?.map { stringResource(R.string.macro_percent, it.formatted()) } ?: List(3) { "—" }),
-        stringResource(R.string.macro_delta) to (deltas?.map { stringResource(R.string.macro_points, it.signed()) } ?: List(3) { "—" })
+        stringResource(R.string.macro_actual) to (actual?.map { stringResource(R.string.macro_percent, it.tenths()) } ?: List(3) { "—" }),
+        stringResource(R.string.macro_delta) to (deltas?.map { stringResource(R.string.macro_points, it.tenths(signed = true)) } ?: List(3) { "—" })
     )
     ShareRow("", macroLabels.map { stringResource(it) })
     rows.forEachIndexed { index, (label, values) ->

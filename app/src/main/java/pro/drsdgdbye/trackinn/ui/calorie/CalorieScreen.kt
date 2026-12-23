@@ -63,6 +63,7 @@ import java.util.Date
 import java.util.Locale
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.calorie.model.MealItem
+import pro.drsdgdbye.trackinn.domain.calorie.model.CalorieStats
 import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
 import pro.drsdgdbye.trackinn.ui.theme.*
 
@@ -132,7 +133,8 @@ fun CalorieScreen(
                         dateFormat.format(Date(today)),
                         stringResource(R.string.calories_format, totalCalories.formatted(), caloriesDailyGoal),
                         Icons.Outlined.LocalFireDepartment,
-                        detail = if (progress > 1f) stringResource(R.string.calorie_over, (totalCalories - caloriesDailyGoal).formatted()) else null,
+                        detail = if (CalorieStats.isOverGoal(totalCalories, caloriesDailyGoal))
+                            stringResource(R.string.calorie_over, (totalCalories - caloriesDailyGoal).formatted()) else null,
                         progress = progress
                     )
                     Spacer(Modifier.height(PageInset))

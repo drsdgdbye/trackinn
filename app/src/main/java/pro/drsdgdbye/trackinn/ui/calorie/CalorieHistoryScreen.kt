@@ -128,7 +128,7 @@ private fun GoalCalendar(days: List<DailyStat>, goal: Int) {
         HistoryCalendar(days.map { it.date }, days.map { CalorieStats.heatmapLevel(it.calories, goal) },
             days.map { stringResource(R.string.calories_short, it.calories.formatted()) }, palette)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf("<60%", "60–80%", "80–100%", ">100%").forEachIndexed { i, label ->
+            listOf("<60%", "60–<90%", "90–101%", ">101%").forEachIndexed { i, label ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(9.dp).background(palette[i], RoundedCornerShape(2.dp)))
                     Text(label, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall)

@@ -15,28 +15,16 @@ import pro.drsdgdbye.trackinn.domain.stats.StatsPeriod
  */
 internal object CalorieStats {
 
-    /** Валидный день: есть записи и 60% <= ккал <= 100% цели. */
-    fun isValidDay(calories: Double, goal: Int): Boolean {
-        if (goal <= 0 || calories <= 0) return false
-        return calories >= goal * 0.6 && calories <= goal
-    }
+    fun isOverGoal(calories: Double, goal: Int) = goal > 0 && calories > goal * 1.01 + 1e-9
 
-    /**
-     * Уровень теплокарты относительно цели:
-     * 0 — белый (<60% цели или нет записей), 1 — жёлтый (60–80%),
-     * 2 — зелёный (80–100%), 3 — красный (>100%).
-     */
+    fun isValidDay(calories: Double, goal: Int) =
+        goal > 0 && calories.isFinite() && calories + 1e-9 >= goal * .9 && !isOverGoal(calories, goal)
+
     fun heatmapLevel(calories: Double, goal: Int): Int = when {
-        goal <= 0 || calories <= 0 -> 0
-        else -> {
-            val ratio = calories / goal
-            when {
-                ratio < 0.6 -> 0
-                ratio <= 0.8 -> 1
-                ratio <= 1.0 -> 2
-                else -> 3
-            }
-        }
+        goal <= 0 || calories < goal * .6 -> 0
+        isOverGoal(calories, goal) -> 3
+        isValidDay(calories, goal) -> 2
+        else -> 1
     }
 
     /** Ккал по дням (только дни с записями). */

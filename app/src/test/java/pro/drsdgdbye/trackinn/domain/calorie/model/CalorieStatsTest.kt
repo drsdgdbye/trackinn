@@ -41,15 +41,16 @@ class CalorieStatsTest {
         entries.map { (date, calories, macros) -> itemOn(date, calories, macros.first, macros.second, macros.third) }
 
     @Test
-    fun isValidDay_below60Percent_invalid() {
-        assertFalse(CalorieStats.isValidDay(1199.0, goal))
-        assertTrue(CalorieStats.isValidDay(1200.0, goal))
+    fun isValidDay_below90Percent_invalid() {
+        assertFalse(CalorieStats.isValidDay(1799.99, goal))
+        assertTrue(CalorieStats.isValidDay(1800.0, goal))
     }
 
     @Test
     fun isValidDay_overGoal_invalid() {
         assertTrue(CalorieStats.isValidDay(2000.0, goal))
-        assertFalse(CalorieStats.isValidDay(2001.0, goal))
+        assertTrue(CalorieStats.isValidDay(2020.0, goal))
+        assertFalse(CalorieStats.isValidDay(2020.01, goal))
     }
 
     @Test
@@ -67,9 +68,11 @@ class CalorieStatsTest {
         assertEquals(0, CalorieStats.heatmapLevel(1199.0, goal))
         assertEquals(1, CalorieStats.heatmapLevel(1200.0, goal))
         assertEquals(1, CalorieStats.heatmapLevel(1600.0, goal))
-        assertEquals(2, CalorieStats.heatmapLevel(1601.0, goal))
+        assertEquals(1, CalorieStats.heatmapLevel(1799.99, goal))
+        assertEquals(2, CalorieStats.heatmapLevel(1800.0, goal))
         assertEquals(2, CalorieStats.heatmapLevel(2000.0, goal))
-        assertEquals(3, CalorieStats.heatmapLevel(2001.0, goal))
+        assertEquals(2, CalorieStats.heatmapLevel(2020.0, goal))
+        assertEquals(3, CalorieStats.heatmapLevel(2020.01, goal))
         assertEquals(0, CalorieStats.heatmapLevel(0.0, goal))
     }
 
@@ -94,9 +97,9 @@ class CalorieStatsTest {
     @Test
     fun streak_todayInvalid_returnsZero() {
         val items = itemsOn(
-            today to 2001, // перебор
-            today.minusDays(1) to 1500,
-            today.minusDays(2) to 1500
+            today to 2021, // перебор
+            today.minusDays(1) to 1800,
+            today.minusDays(2) to 1800
         )
         val stats = CalorieStats.computeDashboardStats(items, today, StatsPeriod.WEEK, zone, goal)
         assertEquals(0, stats.currentStreak)
@@ -105,9 +108,9 @@ class CalorieStatsTest {
     @Test
     fun streak_validChainEndingToday() {
         val items = itemsOn(
-            today to 1500,
-            today.minusDays(1) to 1500,
-            today.minusDays(2) to 1500
+            today to 2020,
+            today.minusDays(1) to 2000,
+            today.minusDays(2) to 1800
         )
         val stats = CalorieStats.computeDashboardStats(items, today, StatsPeriod.WEEK, zone, goal)
         assertEquals(3, stats.currentStreak)
@@ -116,9 +119,9 @@ class CalorieStatsTest {
     @Test
     fun streak_breakStopsAtInvalidDay() {
         val items = itemsOn(
-            today to 1500,
-            today.minusDays(1) to 300, // ниже 60%
-            today.minusDays(2) to 1500
+            today to 1800,
+            today.minusDays(1) to 1799,
+            today.minusDays(2) to 1800
         )
         val stats = CalorieStats.computeDashboardStats(items, today, StatsPeriod.WEEK, zone, goal)
         assertEquals(1, stats.currentStreak)
@@ -127,9 +130,9 @@ class CalorieStatsTest {
     @Test
     fun streak_overGoalDay_breaksChain() {
         val items = itemsOn(
-            today to 1500,
+            today to 1800,
             today.minusDays(1) to 2500, // перебор
-            today.minusDays(2) to 1500
+            today.minusDays(2) to 1800
         )
         val stats = CalorieStats.computeDashboardStats(items, today, StatsPeriod.WEEK, zone, goal)
         assertEquals(1, stats.currentStreak)
@@ -152,8 +155,8 @@ class CalorieStatsTest {
         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val items = itemsOn(
             monday to 2500,
-            today.minusDays(1) to 1500,
-            today to 1500
+            today.minusDays(1) to 1800,
+            today to 2020
         )
         val stats = CalorieStats.computeDashboardStats(items, today, StatsPeriod.WEEK, zone, goal)
         assertEquals(28, stats.validDaysPercent) // 2 валидных из 7 дней

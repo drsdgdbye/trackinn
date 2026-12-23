@@ -95,7 +95,7 @@
     <string name="practice_months">Минуты по месяцам</string>
     <string name="practice_sessions">Сессий: %d</string>
     <string name="practice_calendar">Календарь практики · мин</string>
-    <string name="goal_calendar_hint" formatted="false">В цель засчитываются дни с 60–100% нормы. Серым отмечены дни без записей или ниже 60%.</string>
+    <string name="goal_calendar_hint" formatted="false">Цель — 90–100% нормы. Превышение до 1% включительно засчитывается в цель и серию.</string>
     <string name="calorie_mean">В среднем за день с записями</string>
     <string name="energy_daily">Калории по дням</string>
     <string name="month_mean">Среднее за день по месяцам</string>
@@ -446,7 +446,7 @@
     <string name="macro_add_percent">Осталось распределить %d%%</string>
     <string name="macro_remove_percent">Уменьшите значения на %d%%</string>
     <string name="macro_balance">Баланс БЖУ</string>
-    <string name="macro_current_settings" formatted="false">По текущим настройкам. Для достижения цели нужно 60–100% нормы калорий.</string>
+    <string name="macro_current_settings" formatted="false">Цель: 90–100% калорий с допуском +1% и отклонение БЖУ до 5 п. п.</string>
     <string name="macro_target">Цель</string>
     <string name="macro_actual">Факт</string>
     <string name="macro_delta">Разница</string>
@@ -454,7 +454,7 @@
     <string name="macro_points">%s п. п.</string>
     <string name="macro_max_delta">Макс. отклонение: %s п. п.</string>
     <string name="macro_achieved_days">Дней в цели: %1$d из %2$d</string>
-    <string name="macro_outside_energy">Вне нормы калорий</string>
+    <string name="macro_unscored">Вне нормы калорий, в процессе или нет БЖУ</string>
     <string name="macro_low_energy">Недобор калорий</string>
     <string name="macro_high_energy">Превышение нормы калорий</string>
     <string name="macro_in_progress">В процессе</string>

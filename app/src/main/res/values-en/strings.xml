@@ -95,7 +95,7 @@
     <string name="practice_months">Minutes by month</string>
     <string name="practice_sessions">Sessions: %d</string>
     <string name="practice_calendar">Practice calendar · min</string>
-    <string name="goal_calendar_hint" formatted="false">Days at 60–100% of your goal count toward your streak. Gray means no entries or below 60%.</string>
+    <string name="goal_calendar_hint" formatted="false">Target: 90–100% of daily calories. Up to 1% over still counts toward your goal and streak.</string>
     <string name="calorie_mean">Average per logged day</string>
     <string name="energy_daily">Daily calories</string>
     <string name="month_mean">Daily average by month</string>
@@ -446,7 +446,7 @@
     <string name="macro_add_percent">Distribute the remaining %d%%</string>
     <string name="macro_remove_percent">Reduce the total by %d%%</string>
     <string name="macro_balance">Macro balance</string>
-    <string name="macro_current_settings" formatted="false">Based on current settings. Meeting the goal requires 60–100% of daily calories.</string>
+    <string name="macro_current_settings" formatted="false">Target: 90–100% of daily calories (+1% tolerance), each macro within 5 pp.</string>
     <string name="macro_target">Target</string>
     <string name="macro_actual">Actual</string>
     <string name="macro_delta">Change</string>
@@ -454,7 +454,7 @@
     <string name="macro_points">%s pp</string>
     <string name="macro_max_delta">Largest deviation: %s pp</string>
     <string name="macro_achieved_days">Goal met on %1$d of %2$d days</string>
-    <string name="macro_outside_energy">Outside calorie range</string>
+    <string name="macro_unscored">Outside calorie range, in progress or missing macros</string>
     <string name="macro_low_energy">Below calorie range</string>
     <string name="macro_high_energy">Above calorie range</string>
     <string name="macro_in_progress">In progress</string>
