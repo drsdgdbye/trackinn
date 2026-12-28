@@ -23,6 +23,14 @@ Track meals across four categories: breakfast, lunch, snack, dinner. The app mai
 
 Swipe right on a meal entry to edit its name or portion size without changing the catalog product. Swipe left to delete the entry after confirmation.
 
+#### Log food by piece
+
+Each meal header shows its calorie total, even when collapsed. To count individual items, set **Weight per piece** or **Volume per piece** in the product editor. Keep the nutrition values per 100 g or 100 ml. The editor also previews the nutrition for one piece.
+
+When logging food or adding a recipe ingredient, switch between **Pieces** and **Grams** or **Milliliters**. For example, half a 105 g banana is 52.5 g, and two 330 ml cans are 660 ml. You can also enter fractional amounts directly. Leave the piece size blank to use only grams or milliliters.
+
+Diary entries keep the original portion even if you later change the product. Repeating an entry from **Recently added** uses that saved portion. Selecting the product through search uses the current piece size with your last piece count.
+
 #### Find and repeat meals
 
 With the search field empty, **Recently added** shows up to 20 distinct foods from all meals. Tap one to reuse its last portion, or adjust the amount before adding it. The card shows nutrition for that portion rather than for 100 g or 100 ml.
@@ -41,11 +49,15 @@ In **Macro balance**, tap a day to see how it compares with your current targets
 
 Double-tap a catalog card to copy it, then paste it into a message. Recipes include ingredient quantities and cooked weight. To import, copy the full message and tap the clipboard icon in **Products** or **Dishes**, or share the text to TrackInn through Android. Review the matches and resolve any conflicts before saving.
 
+Cards with piece sizes or fractional recipe quantities use format v2 and require TrackInn 1.3.12 or later to import. Earlier v1 cards still work.
+
 #### Barcode lookup
 
 Packaged foods can be scanned from the product catalog, meal diary, or recipe editor. Scan an EAN-13, EAN-8, or UPC-A barcode, or enter its digits manually. TrackInn searches the local catalog first and queries [Open Food Facts](https://world.openfoodfacts.org/) only when the code is missing locally. Review online values against the label before saving. Camera frames stay on the device. Open Food Facts data is available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 
-#### JSON product import
+#### JSON product import and export
+
+Use **Settings → Product catalog** to export or import a JSON file containing products only. To transfer recipes, diary entries, and other app data as well, use **Settings → Full backup** instead. Restoring a full backup replaces current data after confirmation.
 
 Products can be imported from a JSON file. The JSON must contain an array of product objects. Example:
 
@@ -55,6 +67,7 @@ Products can be imported from a JSON file. The JSON must contain an array of pro
     "name": "Chicken breast",
     "category": "Meat",
     "unit": "GRAM",
+    "pieceSize": 150,
     "caloriesPer100": 165,
     "proteinPer100": 31,
     "fatPer100": 4,
@@ -78,13 +91,15 @@ Products can be imported from a JSON file. The JSON must contain an array of pro
 |---|---|---|---|
 | `name` | String | Yes | Product name |
 | `category` | String | No | Category (e.g. "Meat", "Grains", "Dairy") |
-| `unit` | String | No | Default unit, defaults to `"GRAM"` |
+| `unit` | String | No | `"GRAM"` (default) or `"ML"` |
+| `pieceSize` | Number | No | Grams or milliliters per piece, positive with up to two decimal places |
+| `barcode` | String | No | EAN-8, EAN-13, or UPC-A barcode |
 | `caloriesPer100` | Number | Yes | kcal per 100 g or ml |
 | `proteinPer100` | Number | Yes | Protein (g) per 100 g or ml |
 | `fatPer100` | Number | Yes | Fat (g) per 100 g or ml |
 | `carbsPer100` | Number | Yes | Carbs (g) per 100 g or ml |
 
-> Imported products are merged by name — duplicate names are skipped.
+> Catalog import skips products with a matching barcode or name. Name comparisons ignore case and surrounding spaces.
 
 ### Weight and waist measurements
 

@@ -13,6 +13,32 @@ import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.*
 
 class FoodSearchDeviceTest {
+    @Test fun previousDiaryPortionKeepsItsSizeButSearchUsesNewSize() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, TrackinnDatabase::class.java).build()
+        try {
+            val products = ProductRepositoryImpl(db.productDao(), db.mealDao())
+            val meals = MealRepositoryImpl(db.mealDao())
+            val banana = Product(name = "Банан", pieceSize = 105.0, caloriesPer100 = 89.0,
+                proteinPer100 = 1.1, fatPer100 = .3, carbsPer100 = 22.8)
+            val saved = banana.copy(id = products.create(banana))
+            AddMealItemUseCase(meals)("BREAKFAST", System.currentTimeMillis(), Food(saved), Portion.pieces(105.0, .5))
+            products.update(saved.copy(pieceSize = 110.0))
+            val previous = meals.getAllItemsWithDate().first().single().item
+            assertEquals(Portion(52.5, 105.0, .5), previous.portion)
+            assertEquals(46.725, previous.calories, 1e-9)
+            val search = SearchProductsUseCase(products, CompositeDishRepositoryImpl(db))
+            val result = search(MutableStateFlow(FoodSearchRequest("банан"))).first().results.single()
+            assertEquals(Portion(55.0, 110.0, .5), result.match.lastPortion)
+            products.delete(saved)
+            val orphan = meals.getAllItemsWithDate().first().single().item
+            assertNull(orphan.productId)
+            assertEquals(previous.portion, orphan.portion)
+            UpdateMealItemUseCase(meals)(orphan, orphan.name, Portion.pieces(105.0, 1.5))
+            assertEquals(157.5, meals.getAllItemsWithDate().first().single().item.weight, 0.0)
+        } finally { db.close() }
+    }
+
     @Test fun mixedSearchAndLastPortion() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, TrackinnDatabase::class.java).build()
         try {
@@ -24,8 +50,8 @@ class FoodSearchDeviceTest {
             db.productDao().insert(milk.copy(name = "Молоко А"))
             val usedId = db.productDao().insert(milk.copy(name = "Молоко Б"))
             val product = products.getById(id)!!
-            AddMealItemUseCase(MealRepositoryImpl(db.mealDao()))("DINNER", System.currentTimeMillis(), Food(products.getById(usedId)!!), 235)
-            SaveDishUseCase(dishes)(Recipe(CompositeDish(0, "Коктейль", "DRINK", 200), listOf(Ingredient(product, 200))))
+            AddMealItemUseCase(MealRepositoryImpl(db.mealDao()))("DINNER", System.currentTimeMillis(), Food(products.getById(usedId)!!), Portion(235.5))
+            SaveDishUseCase(dishes)(Recipe(CompositeDish(0, "Коктейль", "DRINK", 200.0), listOf(Ingredient(product, 200.0))))
             val request = MutableStateFlow(FoodSearchRequest("молоко", dishes = true, mealType = "DINNER"))
             val pages = SearchProductsUseCase(products, dishes)(request).produceIn(this)
             try {
@@ -47,7 +73,7 @@ class FoodSearchDeviceTest {
                 request.value = request.value.copy(filter = FoodFilter.ALL)
                 withTimeout(10000) { pages.receive() }
                 assertEquals(listOf("Молоко", "Молоко Б", "Молоко А", "Коктейль"), results.map { it.card.food.name })
-                assertEquals(235, results[1].match.lastWeight)
+                assertEquals(Portion(235.5), results[1].match.lastPortion)
                 assertEquals(id, find("4606068695224").results.single().card.food.productId)
                 assertTrue(find("молко").results.first().match.approximate)
                 val firstPage = find("тест прод")

@@ -24,11 +24,12 @@ class SaveDishUseCase(private val repository: CompositeDishRepository) {
         if (dish.name.isEmpty()) return DishSaveResult.Error.NAME
         if (recipe.ingredients.isEmpty()) return DishSaveResult.Error.INGREDIENTS
         if (recipe.ingredients.any { it.product == null }) return DishSaveResult.Error.PRODUCT
-        if (recipe.ingredients.any { it.grams <= 0 }) return DishSaveResult.Error.QUANTITY
-        if (dish.cookedWeightGrams <= 0) return DishSaveResult.Error.WEIGHT
+        if (recipe.ingredients.any { !it.portion.valid }) return DishSaveResult.Error.QUANTITY
+        if (!Portion(dish.cookedWeightGrams).valid) return DishSaveResult.Error.WEIGHT
         val creating = dish.id == 0L
         val ingredients = recipe.ingredients.mapIndexed { index, row ->
-            CompositeDishIngredient(dishId = dish.id, productId = row.product?.id, quantity = row.grams, position = index)
+            CompositeDishIngredient(dishId = dish.id, productId = row.product?.id, quantity = row.grams, position = index,
+                pieceSize = row.pieceSize, pieceCount = row.pieceCount)
         }
         val existing = repository.getByName(dish.name)
         if (existing != null && existing.id != dish.id) return DishSaveResult.Error.DUPLICATE

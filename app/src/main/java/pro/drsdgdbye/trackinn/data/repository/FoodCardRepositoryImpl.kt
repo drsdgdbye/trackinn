@@ -40,7 +40,7 @@ class FoodCardRepositoryImpl(private val db: TrackinnDatabase) : FoodCardReposit
         resolved.dish?.let { dish ->
             dishes.create(dish, resolved.ingredients.mapIndexed { index, row ->
                 CompositeDishIngredient(dishId = 0, productId = ids.getValue(requireNotNull(row.product)),
-                    quantity = row.grams, position = index)
+                    quantity = row.grams, position = index, pieceSize = row.pieceSize, pieceCount = row.pieceCount)
             })
         }
         true

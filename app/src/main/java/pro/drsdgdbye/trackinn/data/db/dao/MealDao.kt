@@ -16,11 +16,11 @@ data class MealItemWithDate(
 )
 
 data class UsageRow(val productId: Long?, val compositeDishId: Long?, val count: Int, val sameMeal: Int,
-                    val lastId: Long, val weight: Int, val milliliters: Boolean)
+                    val lastId: Long, val weight: Double, val milliliters: Boolean, val pieceCount: Double?)
 
 @Dao
 interface MealDao {
-    @Query("""SELECT stats.*, item.weight, item.milliliters FROM (
+    @Query("""SELECT stats.*, item.weight, item.milliliters, item.pieceCount FROM (
         SELECT i.productId, i.compositeDishId, MAX(i.id) AS lastId,
             SUM(CASE WHEN m.date >= :since THEN 1 ELSE 0 END) AS count,
             SUM(CASE WHEN m.date >= :since AND m.type = :type THEN 1 ELSE 0 END) AS sameMeal

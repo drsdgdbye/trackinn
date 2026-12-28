@@ -32,7 +32,7 @@ class SaveProductUseCase(private val repository: ProductRepository) {
         repository.matchingId(name, id)?.let { return ProductSaveResult.Duplicate(it) }
         val values = requireNotNull(draft.nutrients())
         val product = Product(id, name, draft.category.trim().ifBlank { null }, draft.unit,
-            values.calories, values.protein, values.fat, values.carbs, barcode = barcode)
+            values.calories, values.protein, values.fat, values.carbs, barcode = barcode, pieceSize = draft.pieceSize.positiveAmount())
         if (id == 0L) return ProductSaveResult.Saved(repository.create(product))
         repository.update(product)
         return ProductSaveResult.Saved(id)

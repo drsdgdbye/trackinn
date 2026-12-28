@@ -28,7 +28,7 @@ class ProductRepositoryImpl(private val productDao: ProductDao, private val meal
     override fun usage(since: Long, type: String?) = meals.usage(since, type).map { rows ->
         rows.associate {
             FoodKey(it.compositeDishId ?: requireNotNull(it.productId), it.compositeDishId != null) to
-                FoodUsage(it.count, it.sameMeal, it.lastId, it.weight, it.milliliters)
+                FoodUsage(it.count, it.sameMeal, it.lastId, it.weight, it.milliliters, it.pieceCount)
         }
     }
 

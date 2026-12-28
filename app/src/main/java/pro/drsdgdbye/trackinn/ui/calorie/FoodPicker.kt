@@ -44,7 +44,7 @@ internal fun SimilarResults() = Text(stringResource(R.string.search_similar), st
 @Composable
 internal fun FoodRow(card: FoodCard, detail: String, tag: String, match: FoodMatch? = null, onClick: () -> Unit) {
     val food = card.food
-    val nutrients = food.portion(100)
+    val nutrients = food.portion(100.0)
     Column(Modifier.fillMaxWidth().cardSurface().testTag(tag).foodActions(card, onClick).padding(PageInset),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CardGap)) {
@@ -57,6 +57,7 @@ internal fun FoodRow(card: FoodCard, detail: String, tag: String, match: FoodMat
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
         }
         if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        food.pieceSize?.let { Text(pieceLabel(it, food.milliliters), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
         if (!match?.ingredients.isNullOrEmpty()) Text(stringResource(R.string.search_contains, match!!.ingredients.joinToString()),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         if (nutrients == null) Text(stringResource(R.string.missing_product), color = MaterialTheme.colorScheme.error)
@@ -83,7 +84,7 @@ internal fun FoodPicker(
     onCreateDish: (() -> Unit)? = null,
     recent: List<MealItem> = emptyList(),
     mealType: String? = null,
-    onSearchResult: ((Food, Int?) -> Unit)? = null,
+    onSearchResult: ((Food, Portion?) -> Unit)? = null,
     search: ProductSearchViewModel = viewModel(factory = ProductSearchViewModel.Factory)
 ) {
     val ingredient = onRecipe == null
@@ -167,8 +168,7 @@ internal fun FoodPicker(
                             Text(entry.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(R.string.calories_short, entry.calories.formatted()), color = MaterialTheme.colorScheme.primary)
                         }
-                        val unit = stringResource(if (entry.milliliters) R.string.ml_short else R.string.gram_short)
-                        Text(stringResource(R.string.recent_meal_portion, entry.weight, unit), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.recent_meal_portion, entry.portion.label(entry.milliliters)), style = MaterialTheme.typography.bodySmall)
                         Text(macroText(entry.protein, entry.fat, entry.carbs), style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -188,10 +188,9 @@ internal fun FoodPicker(
                     ingredient -> "dish.editor.search.result.${product?.id}"
                     else -> "addmeal.result.product.${product?.id}"
                 }
-                val weight = result.match.lastWeight.takeUnless { ingredient }
+                val weight = result.match.lastPortion.takeUnless { ingredient }
                 val detail = when {
-                    weight != null -> stringResource(R.string.recent_meal_portion, weight,
-                        stringResource(if (card.food.milliliters) R.string.ml_short else R.string.gram_short))
+                    weight != null -> stringResource(R.string.recent_meal_portion, weight.label(card.food.milliliters))
                     dish != null -> dishTypeLabel(dish.dishType) + " · " + stringResource(R.string.ingredient_count, card.ingredients.size)
                     result.match.rank == -1 -> product?.barcode.orEmpty()
                     else -> product?.category.orEmpty()
@@ -215,12 +214,11 @@ internal fun FoodPicker(
 
 @Composable
 internal fun FoodQuantity(
-    food: Food, initial: Int, confirm: String, onConfirm: (Int) -> Unit,
-    more: ((Int) -> Unit)? = null, back: (() -> Unit)? = null, busy: Boolean = false, failed: Boolean = false
+    food: Food, initial: Portion, confirm: String, onConfirm: (Portion) -> Unit,
+    more: ((Portion) -> Unit)? = null, back: (() -> Unit)? = null, busy: Boolean = false, failed: Boolean = false
 ) {
-    var text by rememberSaveable(food, initial) { mutableStateOf(initial.toString()) }
-    val grams = text.toIntOrNull() ?: 0
-    val value = food.portion(grams)
+    val state = rememberPortion(initial)
+    val value = state.quantity?.let { food.portion(it.amount) }
     val dish = food.dishId != null && food.previousPortion == null
     Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(PageInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -233,33 +231,21 @@ internal fun FoodQuantity(
             return@Column
         }
         if (food.previousPortion != null) {
-            val unit = stringResource(if (food.milliliters) R.string.ml_short else R.string.gram_short)
-            Text(stringResource(R.string.recent_meal_portion, food.previousPortion.weight, unit))
-        } else if (dish) Text(stringResource(R.string.full_weight, food.cookedGrams))
+            Text(stringResource(R.string.recent_meal_portion, food.previousPortion.portion.label(food.milliliters)))
+        } else if (dish) Text(stringResource(R.string.full_weight, food.cookedGrams.formatted()))
         else Text(stringResource(if (food.milliliters) R.string.calories_per_100ml else R.string.calories_per_100g, food.total.calories.formatted()), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().testTag(if (back == null) "addmeal.weight" else "dish.editor.quantity"),
-            singleLine = true, label = { Text(stringResource(if (food.milliliters) R.string.volume_ml else R.string.weight_gram)) }, isError = value == null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-            val choices = when {
-                dish -> listOf(4, 3, 2, 1)
-                food.milliliters -> listOf(100, 200, 250, 500)
-                else -> listOf(50, 100, 200, 500)
-            }
-            choices.forEachIndexed { index, choice ->
-                val amount = if (dish) ((food.cookedGrams.toLong() + choice / 2) / choice).coerceAtLeast(1).toInt() else choice
-                val label = if (dish) listOf("¼", "⅓", "½", stringResource(R.string.whole_dish))[index]
-                    else "$choice ${stringResource(if (food.milliliters) R.string.ml_short else R.string.gram_short)}"
-                FilterChip(grams == amount, { text = amount.toString() }, label = { Text(label) })
-            }
-        }
-        if (value != null) NutritionPanel(value) else Text(stringResource(if (food.milliliters) R.string.positive_ml else R.string.positive_grams), color = MaterialTheme.colorScheme.error)
+        PortionFields(state, food.milliliters, if (back == null) "addmeal.weight" else "dish.editor.quantity", food.cookedGrams.takeIf { dish })
+        if (value != null) NutritionPanel(value) else Text(stringResource(when {
+            state.pieces -> R.string.piece_error
+            food.milliliters -> R.string.positive_ml
+            else -> R.string.positive_grams
+        }), color = MaterialTheme.colorScheme.error)
         if (failed) Text(stringResource(R.string.food_error), color = MaterialTheme.colorScheme.error)
-        Button({ onConfirm(grams) }, enabled = !busy && value != null, shape = MaterialTheme.shapes.medium,
+        Button({ state.quantity?.let(onConfirm) }, enabled = !busy && value != null, shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(if (back == null) "addmeal.confirm" else "dish.editor.quantity.confirm")) {
             Text(confirm)
         }
-        if (more != null) TextButton({ more(grams) }, Modifier.fillMaxWidth(), enabled = value != null) {
+        if (more != null) TextButton({ state.quantity?.let(more) }, Modifier.fillMaxWidth(), enabled = value != null) {
             Text(stringResource(R.string.add_another))
         }
     }

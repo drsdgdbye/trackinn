@@ -13,11 +13,14 @@ class FoodName(val original: String) {
 }
 
 data class FoodKey(val id: Long, val dish: Boolean)
-data class FoodUsage(val count: Int, val sameMeal: Int, val lastId: Long, val weight: Int, val ml: Boolean)
+data class FoodUsage(val count: Int, val sameMeal: Int, val lastId: Long, val weight: Double, val ml: Boolean, val pieceCount: Double?) {
+    fun lastPortion(size: Double?): Portion = if (size != null && pieceCount != null) Portion.pieces(size, pieceCount)
+        else Portion(weight, size)
+}
 data class SearchEntry(val key: FoodKey, val name: FoodName, val barcode: String? = null,
                        val ingredients: List<FoodName> = emptyList())
 data class FoodMatch(val rank: Int, val ranges: List<IntRange> = emptyList(),
-                     val ingredients: List<String> = emptyList(), val lastWeight: Int? = null,
+                     val ingredients: List<String> = emptyList(), val lastPortion: Portion? = null,
                      val approximate: Boolean = false)
 data class FoodResult(val card: FoodCard, val match: FoodMatch)
 enum class FoodFilter { ALL, PRODUCTS, DISHES }

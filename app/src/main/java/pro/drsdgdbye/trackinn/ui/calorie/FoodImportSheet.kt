@@ -91,7 +91,7 @@ internal fun FoodImportSheet(model: FoodImportViewModel) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(CardGap)) {
                 if (dish != null) {
                     Text(dish.name, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.card_yield, dishTypeLabel(dish.dishType), dish.cookedWeightGrams))
+                    Text(stringResource(R.string.card_yield, dishTypeLabel(dish.dishType), dish.cookedWeightGrams.formatted()))
                     if (plan.dishConflict) {
                         Text(stringResource(R.string.card_rename))
                         OutlinedTextField(plan.dishName, { model.edit(plan.copy(dishName = it)) }, Modifier.fillMaxWidth(),
@@ -100,23 +100,25 @@ internal fun FoodImportSheet(model: FoodImportViewModel) {
                 }
                 if (dish == null) Text(plan.card.products.single().name, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(if (food.milliliters) R.string.per_hundred_ml else R.string.per_hundred))
-                NutritionPanel(requireNotNull(food.portion(100)))
+                NutritionPanel(requireNotNull(food.portion(100.0)))
                 plan.matches.forEach { match ->
                     val p = match.incoming
                     val selected = plan.selected(match)
                     Column(Modifier.fillMaxWidth().cardSurface().padding(PageInset), verticalArrangement = Arrangement.spacedBy(CardGap)) {
                         val amounts = if (dish == null) "" else plan.card.ingredients.filter { it.product == p }.map {
-                            stringResource(if (p.unit == "ML") R.string.card_ml else R.string.card_g, it.grams)
+                            it.portion.label(p.unit == "ML")
                         }.joinToString(" + ")
                         Text(listOf(if (selected.id == 0L) "+" else "✓", p.name, amounts).joinToString(" "))
                         if (dish != null && !match.conflict) ProductValues(R.string.card_received, p)
                         p.category?.let { Text(it) }
+                        p.pieceSize?.let { Text(pieceLabel(it, p.unit == "ML")) }
                         p.barcode?.let { Text(it) }
                         if (match.conflict) {
                             val local = requireNotNull(match.local)
                             Text(stringResource(R.string.card_conflict, local.name), color = MaterialTheme.colorScheme.warning)
                             ProductValues(R.string.card_received, p)
                             ProductValues(R.string.card_local, local)
+                            local.pieceSize?.let { Text(pieceLabel(it, local.unit == "ML")) }
                             if (match.canReuse && dish != null) Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(p in plan.reuse, { use ->
                                     model.edit(plan.copy(reuse = if (use) plan.reuse + p else plan.reuse - p))

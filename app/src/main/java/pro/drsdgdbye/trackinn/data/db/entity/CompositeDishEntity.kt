@@ -8,5 +8,5 @@ data class CompositeDishEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val dishType: String,
-    val cookedWeightGrams: Int
+    val cookedWeightGrams: Double
 )

@@ -129,7 +129,7 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
                             Text(stringResource(R.string.calories_short, it.calories.formatted()), style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    Text("${row.grams} ${stringResource(if (row.product?.unit == "ML") R.string.ml_short else R.string.gram_short)}", Modifier.testTag("dish.editor.ingredient.$index.quantity"),
+                    Text(row.portion.label(row.product?.unit == "ML"), Modifier.testTag("dish.editor.ingredient.$index.quantity"),
                         color = MaterialTheme.colorScheme.primary)
                     IconButton({ viewModel.edit(form.copy(ingredients = rows.filterIndexed { i, _ -> i != index })) },
                         Modifier.testTag("dish.editor.ingredient.$index.remove")) { Icon(Icons.Outlined.Close, stringResource(R.string.delete)) }
@@ -145,15 +145,15 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
             item {
                 OutlinedTextField(form.weight, { viewModel.edit(form.copy(weight = it)) },
                     Modifier.fillMaxWidth().testTag("dish.editor.weight"), singleLine = true, isError = error == Error.WEIGHT,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.dish_weight)) })
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), label = { Text(stringResource(R.string.dish_weight)) })
                 if (error == Error.WEIGHT) FieldError(R.string.positive_grams)
                 Text(stringResource(R.string.weight_explanation), Modifier.padding(top = CardGap),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (rows.isNotEmpty() && food.ingredientGrams != null) TextButton({ viewModel.edit(form.copy(weight = food.ingredientGrams.toString())) },
-                    Modifier.testTag("dish.editor.use.sum")) { Text(stringResource(R.string.use_sum, food.ingredientGrams)) }
+                if (rows.isNotEmpty() && food.ingredientGrams != null) TextButton({ viewModel.edit(form.copy(weight = food.ingredientGrams.decimalText())) },
+                    Modifier.testTag("dish.editor.use.sum")) { Text(stringResource(R.string.use_sum, food.ingredientGrams.formatted())) }
             }
             item {
-                val per100 = food.portion(100)
+                val per100 = food.portion(100.0)
                 val total = food.total ?: return@item
                 var whole by rememberSaveable { mutableStateOf(false) }
                 Text(stringResource(R.string.nutrition), style = MaterialTheme.typography.titleLarge)
@@ -168,8 +168,8 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
             val index = editing
             val previous = index?.let { rows.getOrNull(it) }
             var selected by remember { mutableStateOf(previous?.product) }
-            fun apply(product: Product, grams: Int, another: Boolean) {
-                val row = Ingredient(product, grams)
+            fun apply(product: Product, portion: Portion, another: Boolean) {
+                val row = Ingredient(product, portion.amount, portion.size, portion.count)
                 val next = if (index == null) rows + row else rows.toMutableList().apply { set(index, row) }
                 viewModel.edit(form.copy(ingredients = next))
                 search.search("")
@@ -185,7 +185,8 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
                             productId = productId, productConsumed = productConsumed, onScan = onScan)
                     }
                 } else {
-                    FoodQuantity(Food(product), previous?.grams ?: 100, stringResource(if (index == null) R.string.add_to_recipe else R.string.save),
+                    val initial = previous?.portion?.copy(size = previous.pieceSize ?: product.pieceSize) ?: Portion.initial(product.pieceSize)
+                    FoodQuantity(Food(product), initial, stringResource(if (index == null) R.string.add_to_recipe else R.string.save),
                         onConfirm = { apply(product, it, false) },
                         more = if (index == null) ({ grams -> apply(product, grams, true) }) else null,
                         back = { if (index == null) selected = null else picking = false })

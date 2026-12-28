@@ -55,9 +55,9 @@ class SearchProductsUseCase(private val products: ProductRepository, private val
                     val results = page.mapNotNull { (entry, match) ->
                         val card = if (entry.key.dish) FoodCard(input.dishes.getValue(entry))
                             else FoodCard(full[entry.key.id] ?: return@mapNotNull null)
-                        val last = input.usage[entry.key]?.takeIf { it.ml == card.food.milliliters }?.weight
+                        val last = input.usage[entry.key]?.takeIf { it.ml == card.food.milliliters }?.lastPortion(card.food.pieceSize)
                         val highlighted = if (input.query.isBlank()) match else matcher.match(entry, match.approximate) ?: match
-                        FoodResult(card, highlighted.copy(lastWeight = last))
+                        FoodResult(card, highlighted.copy(lastPortion = last))
                     }
                     SearchPage(request, results, count > request.limit, productCount, dishCount)
                 }

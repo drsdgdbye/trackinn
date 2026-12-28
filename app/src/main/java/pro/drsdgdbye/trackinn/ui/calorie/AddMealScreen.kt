@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.calorie.model.Food
+import pro.drsdgdbye.trackinn.domain.calorie.model.Portion
 import pro.drsdgdbye.trackinn.ui.theme.CardGap
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,7 +54,7 @@ fun AddMealScreen(
     }
     selected?.let { food ->
         ModalBottomSheet(onDismissRequest = { viewModel.select(null) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            FoodQuantity(food, viewModel.lastWeight ?: food.previousPortion?.weight ?: minOf(100, food.cookedGrams), title,
+            FoodQuantity(food, viewModel.lastPortion ?: food.previousPortion?.portion ?: Portion.initial(food.pieceSize, minOf(100.0, food.cookedGrams)), title,
                 onConfirm = { viewModel.addItem(mealType, date, it, onItemAdded) }, busy = saving, failed = failed)
         }
     }

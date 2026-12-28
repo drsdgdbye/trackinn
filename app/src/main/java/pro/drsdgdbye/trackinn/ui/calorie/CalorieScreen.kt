@@ -63,6 +63,7 @@ import java.util.Date
 import java.util.Locale
 import pro.drsdgdbye.trackinn.R
 import pro.drsdgdbye.trackinn.domain.calorie.model.MealItem
+import pro.drsdgdbye.trackinn.domain.calorie.model.Portion
 import pro.drsdgdbye.trackinn.domain.calorie.model.CalorieStats
 import pro.drsdgdbye.trackinn.domain.settings.model.MacroGoal
 import pro.drsdgdbye.trackinn.ui.theme.*
@@ -243,6 +244,11 @@ private fun MealSection(
                 )
                 Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
+            Text(
+                stringResource(R.string.calories_short, (meal?.totalCalories ?: 0.0).formatted()),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             IconButton(
                 onClick = onAddClick,
                 modifier = Modifier.testTag("calorie.meal.${mealType.lowercase()}.add")
@@ -287,7 +293,7 @@ private fun MealItemRow(item: MealItem, onEdit: () -> Unit, onDelete: () -> Unit
                 Column(Modifier.weight(1f).padding(end = CardGap)) {
                     Text(item.name, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "${item.weight} ${stringResource(if (item.milliliters) R.string.ml_short else R.string.gram_short)}   ·   " +
+                        item.portion.label(item.milliliters) + "   ·   " +
                             macroText(item.protein, item.fat, item.carbs),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -306,11 +312,11 @@ private fun MealItemRow(item: MealItem, onEdit: () -> Unit, onDelete: () -> Unit
 private fun EditMealItemDialog(
     item: MealItem,
     onDismiss: () -> Unit,
-    onSave: (String, Int) -> Unit
+    onSave: (String, Portion) -> Unit
 ) {
     var name by rememberSaveable(item.id) { mutableStateOf(item.name) }
-    var weightText by rememberSaveable(item.id) { mutableStateOf(item.weight.toString()) }
-    val weight = weightText.toIntOrNull()
+    val state = rememberPortion(item.portion)
+    val quantity = state.quantity
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -324,17 +330,9 @@ private fun EditMealItemDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("calorie.item.edit.name")
                 )
-                OutlinedTextField(
-                    value = weightText,
-                    onValueChange = { weightText = it },
-                    label = { Text(stringResource(if (item.milliliters) R.string.volume_ml else R.string.weight_gram)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("calorie.item.edit.weight")
-                )
-                if (weight != null && weight > 0) {
-                    val preview = if (weight == item.weight) item else item.resized(weight)
+                PortionFields(state, item.milliliters, "calorie.item.edit.weight", shortcuts = false)
+                if (quantity != null) {
+                    val preview = item.resized(quantity.amount, quantity.count)
                     Text(
                         stringResource(R.string.approx_calories, preview.calories.formatted()),
                         style = MaterialTheme.typography.bodyMedium,
@@ -352,9 +350,9 @@ private fun EditMealItemDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (name.isNotBlank() && weight != null && weight > 0) onSave(name, weight)
+                    if (name.isNotBlank() && quantity != null) onSave(name, quantity)
                 },
-                enabled = name.isNotBlank() && weight != null && weight > 0,
+                enabled = name.isNotBlank() && quantity != null,
                 modifier = Modifier.testTag("calorie.item.edit.save")
             ) {
                 Text(stringResource(R.string.save))

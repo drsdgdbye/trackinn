@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.model.DailyMeals
 import pro.drsdgdbye.trackinn.domain.calorie.model.MealItem
+import pro.drsdgdbye.trackinn.domain.calorie.model.Portion
 import pro.drsdgdbye.trackinn.domain.calorie.model.startOfDay
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.UpdateMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.DeleteMealItemUseCase
@@ -40,7 +41,7 @@ class CalorieViewModel(
         observeDailyMeals(day)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DailyMeals())
 
-    fun updateItem(item: MealItem, name: String, newWeight: Int) {
+    fun updateItem(item: MealItem, name: String, newWeight: Portion) {
         viewModelScope.launch {
             updateMealItem(item, name, newWeight)
         }

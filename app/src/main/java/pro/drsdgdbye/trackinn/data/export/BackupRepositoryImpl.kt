@@ -1,6 +1,7 @@
 package pro.drsdgdbye.trackinn.data.export
 
 import pro.drsdgdbye.trackinn.domain.calorie.model.normalizeBarcode
+import pro.drsdgdbye.trackinn.domain.calorie.model.Portion
 
 import androidx.room.withTransaction
 import com.google.gson.GsonBuilder
@@ -216,6 +217,7 @@ internal fun parseProducts(json: String, gson: com.google.gson.Gson): List<Produ
 }
 
 private fun ProductEntity.validateNutrition() {
+    require(Portion(1.0, pieceSize).valid) { "Некорректный размер штуки" }
     require(name.isNotBlank() && unit in setOf("GRAM", "ML")) { "Некорректное название или единица измерения" }
     require(listOf(caloriesPer100, proteinPer100, fatPer100, carbsPer100).all { it in 0.0..Int.MAX_VALUE.toDouble() }) {
         "Некорректные КБЖУ продукта"
@@ -248,7 +250,10 @@ internal fun parseBackup(json: String, gson: com.google.gson.Gson): ExportData {
     data.settings.macroGoal()
     data.settings.foodQueries()
     data.products.forEach { it.validateNutrition() }
+    data.compositeDishIngredients.forEach { require(Portion(it.quantity, it.pieceSize, it.pieceCount).valid) }
+    data.compositeDishes.forEach { require(Portion(it.cookedWeightGrams).valid) }
     for (item in data.mealItems) {
+        require(Portion(item.weight, item.pieceSize, item.pieceCount).valid)
         require(listOf(item.calories, item.proteinPer100, item.fatPer100, item.carbsPer100,
             item.protein, item.fat, item.carbs).all { it.isFinite() && it >= 0 }) { "Некорректные КБЖУ порции" }
     }

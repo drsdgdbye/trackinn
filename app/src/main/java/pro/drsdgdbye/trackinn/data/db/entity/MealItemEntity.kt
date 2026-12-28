@@ -39,7 +39,7 @@ data class MealItemEntity(
     val productId: Long? = null,
     val compositeDishId: Long? = null,
     val name: String,
-    val weight: Int,
+    val weight: Double,
     val calories: Double,
     val proteinPer100: Double = 0.0,
     val fatPer100: Double = 0.0,
@@ -47,5 +47,7 @@ data class MealItemEntity(
     val protein: Double = 0.0,
     val fat: Double = 0.0,
     val carbs: Double = 0.0,
-    @androidx.room.ColumnInfo(defaultValue = "0") val milliliters: Boolean = false
+    @androidx.room.ColumnInfo(defaultValue = "0") val milliliters: Boolean = false,
+    val pieceSize: Double? = null,
+    val pieceCount: Double? = null
 )

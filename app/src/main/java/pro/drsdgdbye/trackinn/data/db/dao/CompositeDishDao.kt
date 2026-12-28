@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 data class RecipeRow(
     @Embedded val dish: CompositeDishEntity,
     @Embedded(prefix = "p_") val product: ProductEntity?,
-    val quantity: Int?
+    val quantity: Double?, val pieceSize: Double?, val pieceCount: Double?
 )
 
 @Dao
@@ -23,7 +23,7 @@ interface CompositeDishDao {
     @Query("SELECT * FROM composite_dishes ORDER BY dishType, name ASC")
     fun getAll(): Flow<List<CompositeDishEntity>>
 
-    @Query("""SELECT d.*, i.quantity, p.id AS p_id, p.name AS p_name, p.category AS p_category,
+    @Query("""SELECT d.*, i.quantity, i.pieceSize, i.pieceCount, p.pieceSize AS p_pieceSize, p.id AS p_id, p.name AS p_name, p.category AS p_category,
         p.unit AS p_unit, p.caloriesPer100 AS p_caloriesPer100, p.proteinPer100 AS p_proteinPer100,
         p.fatPer100 AS p_fatPer100, p.carbsPer100 AS p_carbsPer100, p.lastModified AS p_lastModified, p.barcode AS p_barcode
         FROM composite_dishes d LEFT JOIN composite_dish_ingredients i ON i.dishId = d.id

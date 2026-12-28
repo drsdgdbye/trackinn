@@ -15,7 +15,7 @@ data class DishDraft(
     val id: Long = 0, val name: String = "", val type: String = "MAIN", val weight: String = "",
     val ingredients: List<Ingredient> = emptyList()
 ) {
-    val recipe = Recipe(CompositeDish(id, name, type, weight.toIntOrNull() ?: 0), ingredients)
+    val recipe = Recipe(CompositeDish(id, name, type, weight.positiveAmount(4) ?: 0.0), ingredients)
 }
 
 class DishEditorViewModel(
@@ -34,7 +34,7 @@ class DishEditorViewModel(
         runOperation {
             val recipe = if (id > 0) requireNotNull(getDish(id)) else null
             initial = recipe?.let {
-                DishDraft(id, it.dish.name, it.dish.dishType, it.dish.cookedWeightGrams.toString(), it.ingredients)
+                DishDraft(id, it.dish.name, it.dish.dishType, it.dish.cookedWeightGrams.decimalText(), it.ingredients)
             } ?: DishDraft()
             current.value = initial
         }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.model.Food
+import pro.drsdgdbye.trackinn.domain.calorie.model.Portion
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.AddMealItemUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveDishesUseCase
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveRecentMealItemsUseCase
@@ -22,24 +23,24 @@ class AddMealViewModel(observeDishes: ObserveDishesUseCase, private val addMealI
     val saving = MutableStateFlow(false)
     val failed = MutableStateFlow(false)
 
-    var lastWeight: Int? = null
+    var lastPortion: Portion? = null
         private set
 
-    fun select(food: Food?, weight: Int? = null) {
+    fun select(food: Food?, portion: Portion? = null) {
         if (!saving.value) {
-            lastWeight = weight
+            lastPortion = portion
             failed.value = false
             selected.value = food
         }
     }
 
-    fun addItem(mealType: String, date: Long, grams: Int, onDone: () -> Unit) {
+    fun addItem(mealType: String, date: Long, portion: Portion, onDone: () -> Unit) {
         val food = selected.value ?: return
         if (saving.value) return
         saving.value = true
         viewModelScope.launch {
             try {
-                addMealItem(mealType, date, food, grams)
+                addMealItem(mealType, date, food, portion)
                 onDone()
             } catch (e: CancellationException) {
                 throw e

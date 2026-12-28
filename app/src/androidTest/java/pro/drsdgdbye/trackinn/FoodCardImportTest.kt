@@ -22,7 +22,7 @@ class FoodCardImportTest {
     @Test fun shareOpensRecipePreview() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val product = Product(name = "Milk", unit = "ML", caloriesPer100 = 60.0, proteinPer100 = 3.0, fatPer100 = 3.0, carbsPer100 = 4.0)
-        val recipe = Recipe(CompositeDish(0, "Test recipe 8732", "MAIN", 100), listOf(Ingredient(product, 100)))
+        val recipe = Recipe(CompositeDish(0, "Test recipe 8732", "MAIN", 100.0), listOf(Ingredient(product, 100.0)))
         val intent = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(context.packageName)
             .putExtra(Intent.EXTRA_TEXT, ExportFoodCardUseCase()(FoodCard(recipe), true))
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
@@ -42,7 +42,7 @@ class FoodCardImportTest {
             val save = ImportFoodCardUseCase(repository)
             val milk = Product(123, "Молоко", null, "ML", 60.0, 3.0, 3.2, 4.7)
             val oats = Product(456, "Овсянка", null, "GRAM", 370.0, 13.0, 7.0, 60.0)
-            val recipe = Recipe(CompositeDish(789, "Каша", "MAIN", 280), listOf(Ingredient(milk, 250), Ingredient(oats, 50)))
+            val recipe = Recipe(CompositeDish(789, "Каша", "MAIN", 280.5), listOf(Ingredient(milk, 250.0), Ingredient(oats.copy(pieceSize = 105.0), 52.5, 105.0, .5)))
             val text = ExportFoodCardUseCase()(FoodCard(recipe), true)
             val stale = preview(text)
             assertTrue(save(preview(ExportFoodCardUseCase()(FoodCard(milk), false))))
@@ -55,7 +55,8 @@ class FoodCardImportTest {
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_insert")
             assertTrue(save(plan))
             val saved = CompositeDishRepositoryImpl(db).recipes().first().single()
-            assertEquals(recipe.food.portion(100), saved.food.portion(100))
+            assertEquals(recipe.food.portion(100.0), saved.food.portion(100.0))
+            assertEquals(recipe.ingredients.last().portion, saved.ingredients.last().portion)
             assertNotEquals(milk.id, saved.ingredients.first().product!!.id)
             assertTrue(preview(text).duplicate)
         } finally {

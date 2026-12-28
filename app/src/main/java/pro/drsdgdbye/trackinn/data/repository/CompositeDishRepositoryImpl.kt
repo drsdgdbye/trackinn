@@ -15,7 +15,7 @@ class CompositeDishRepositoryImpl(private val db: TrackinnDatabase) : CompositeD
     override fun recipes(id: Long?): Flow<List<Recipe>> = compositeDishDao.recipes(id).map { rows ->
         rows.groupBy { it.dish }.map { (dish, entries) ->
             Recipe(dish.toDomain(), entries.mapNotNull { row ->
-                row.quantity?.let { Ingredient(row.product?.toDomain(), it) }
+                row.quantity?.let { Ingredient(row.product?.toDomain(), it, row.pieceSize, row.pieceCount) }
             })
         }
     }

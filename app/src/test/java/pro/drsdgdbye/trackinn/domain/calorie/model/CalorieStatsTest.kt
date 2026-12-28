@@ -24,7 +24,7 @@ class CalorieStatsTest {
             item = MealItem(
                 mealId = 1,
                 name = "test",
-                weight = 100,
+                weight = 100.0,
                 calories = calories.toDouble(),
                 protein = protein.toDouble(),
                 fat = fat.toDouble(),

@@ -10,5 +10,6 @@ data class Product(
     val fatPer100: Double,
     val carbsPer100: Double,
     val lastModified: Long = System.currentTimeMillis(),
-    val barcode: String? = null
+    val barcode: String? = null,
+    val pieceSize: Double? = null
 )

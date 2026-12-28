@@ -178,6 +178,11 @@ class MigrationTest {
         TrackinnDatabase.open(context, TEST_DB).also { room ->
             val db = room.openHelper.writableDatabase
             db.execSQL("DROP TABLE body_measurements")
+            db.execSQL("DROP TABLE products")
+            db.execSQL("""CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL,
+                category TEXT, unit TEXT NOT NULL, caloriesPer100 REAL NOT NULL, proteinPer100 REAL NOT NULL,
+                fatPer100 REAL NOT NULL, carbsPer100 REAL NOT NULL, lastModified INTEGER NOT NULL, barcode TEXT)""")
+            db.execSQL("CREATE UNIQUE INDEX index_products_barcode ON products(barcode)")
             db.execSQL("CREATE TABLE weight_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, weightKg REAL NOT NULL, recordedAt INTEGER NOT NULL)")
             db.execSQL("INSERT INTO weight_entries VALUES(57, 82.45, 1700000000000)")
             db.version = 10

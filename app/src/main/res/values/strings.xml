@@ -70,11 +70,11 @@
     <string name="add_to_recipe">Добавить в блюдо</string>
     <string name="add_another">Добавить и выбрать ещё</string>
     <string name="weight_explanation">Взвесьте блюдо после приготовления без посуды. Вес может измениться при варке или жарке.</string>
-    <string name="use_sum">Использовать сумму ингредиентов · %d г</string>
+    <string name="use_sum">Использовать сумму ингредиентов · %s г</string>
     <string name="nutrition">Пищевая ценность</string>
     <string name="per_hundred">На 100 г</string>
     <string name="whole_dish">Всё блюдо</string>
-    <string name="full_weight">Вес всего блюда: %d г</string>
+    <string name="full_weight">Вес всего блюда: %s г</string>
     <string name="unsaved_recipe">Несохранённые изменения</string>
     <string name="lose_recipe">Если выйти сейчас, изменения в рецепте будут потеряны.</string>
     <string name="keep_editing">Продолжить редактирование</string>
@@ -423,7 +423,7 @@
     <string name="card_recipe_done">Блюдо добавлено</string>
     <string name="card_product">Импорт продукта</string>
     <string name="card_recipe">Импорт блюда</string>
-    <string name="card_yield">%1$s · Выход %2$d г</string>
+    <string name="card_yield">%1$s · Выход %2$s г</string>
     <string name="card_g">%d г</string>
     <string name="card_ml">%d мл</string>
     <string name="card_count">Новых продуктов: %d</string>
@@ -461,7 +461,15 @@
     <string name="macro_no_macros">Нет данных БЖУ</string>
     <string name="macro_no_entries">Нет данных за день</string>
     <string name="recent_meal_items">Недавно добавленные</string>
-    <string name="recent_meal_portion">Последняя порция: %1$d %2$s</string>
+    <string name="recent_meal_portion">Последняя порция: %s</string>
+    <string name="piece_size">1 шт. = %1$s %2$s</string>
+    <string name="piece_portion">%1$s шт. (%2$s)</string>
+    <string name="unit_pieces">Штуки</string>
+    <string name="piece_count">Количество, шт.</string>
+    <string name="piece_weight">Вес одной штуки</string>
+    <string name="piece_volume">Объём одной штуки</string>
+    <string name="piece_hint">Необязательно. Для добавления поштучно.</string>
+    <string name="piece_error">Введите число больше нуля, до двух знаков после запятой.</string>
     <string name="search_similar">Похожие результаты</string>
     <string name="search_contains">В составе: %s</string>
     <string name="food_query_history">История поиска</string>

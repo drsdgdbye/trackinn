@@ -17,6 +17,7 @@ internal fun CompositeDishIngredientEntity.toDomain() = CompositeDishIngredient(
     dishId = dishId,
     productId = productId,
     quantity = quantity,
+    pieceSize = pieceSize, pieceCount = pieceCount,
     position = position
 )
 
@@ -25,6 +26,7 @@ internal fun CompositeDishIngredient.toEntity() = CompositeDishIngredientEntity(
     dishId = dishId,
     productId = productId,
     quantity = quantity,
+    pieceSize = pieceSize, pieceCount = pieceCount,
     position = position
 )
 
@@ -108,6 +110,7 @@ internal fun MealItemEntity.toDomain() = MealItem(
     compositeDishId = compositeDishId,
     name = name,
     weight = weight,
+    pieceSize = pieceSize, pieceCount = pieceCount,
     calories = calories,
     proteinPer100 = proteinPer100,
     fatPer100 = fatPer100,
@@ -125,6 +128,7 @@ internal fun MealItem.toEntity() = MealItemEntity(
     compositeDishId = compositeDishId,
     name = name,
     weight = weight,
+    pieceSize = pieceSize, pieceCount = pieceCount,
     calories = calories,
     proteinPer100 = proteinPer100,
     fatPer100 = fatPer100,
@@ -161,6 +165,7 @@ internal fun ProductEntity.toDomain() = Product(
     fatPer100 = fatPer100,
     carbsPer100 = carbsPer100,
     lastModified = lastModified,
+    pieceSize = pieceSize,
     barcode = barcode
 )
 
@@ -174,5 +179,6 @@ internal fun Product.toEntity() = ProductEntity(
     fatPer100 = fatPer100,
     carbsPer100 = carbsPer100,
     lastModified = lastModified,
+    pieceSize = pieceSize,
     barcode = barcode
 )

@@ -70,11 +70,11 @@
     <string name="add_to_recipe">Add to dish</string>
     <string name="add_another">Add and choose another</string>
     <string name="weight_explanation">Weigh the cooked dish without the container. Cooking can change the total weight.</string>
-    <string name="use_sum">Use ingredient total · %d g</string>
+    <string name="use_sum">Use ingredient total · %s g</string>
     <string name="nutrition">Nutrition</string>
     <string name="per_hundred">Per 100 g</string>
     <string name="whole_dish">Whole dish</string>
-    <string name="full_weight">Whole dish: %d g</string>
+    <string name="full_weight">Whole dish: %s g</string>
     <string name="unsaved_recipe">Unsaved changes</string>
     <string name="lose_recipe">Leaving now will discard your recipe changes.</string>
     <string name="keep_editing">Keep editing</string>
@@ -423,7 +423,7 @@
     <string name="card_recipe_done">Dish added</string>
     <string name="card_product">Import product</string>
     <string name="card_recipe">Import dish</string>
-    <string name="card_yield">%1$s · Yield: %2$d g</string>
+    <string name="card_yield">%1$s · Yield: %2$s g</string>
     <string name="card_g">%d g</string>
     <string name="card_ml">%d ml</string>
     <string name="card_count">New products: %d</string>
@@ -461,7 +461,15 @@
     <string name="macro_no_macros">No macro data</string>
     <string name="macro_no_entries">No data for this day</string>
     <string name="recent_meal_items">Recently added</string>
-    <string name="recent_meal_portion">Last portion: %1$d %2$s</string>
+    <string name="recent_meal_portion">Last portion: %s</string>
+    <string name="piece_size">1 pc = %1$s %2$s</string>
+    <string name="piece_portion">%1$s pcs (%2$s)</string>
+    <string name="unit_pieces">Pieces</string>
+    <string name="piece_count">Quantity, pcs</string>
+    <string name="piece_weight">Weight per piece</string>
+    <string name="piece_volume">Volume per piece</string>
+    <string name="piece_hint">Optional. Enter to count pieces.</string>
+    <string name="piece_error">Enter a positive number with up to two decimal places.</string>
     <string name="search_similar">Similar results</string>
     <string name="search_contains">Contains: %s</string>
     <string name="food_query_history">Search history</string>

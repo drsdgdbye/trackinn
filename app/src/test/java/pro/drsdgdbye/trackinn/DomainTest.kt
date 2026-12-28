@@ -51,7 +51,7 @@ class DomainTest {
         assertEquals(null, draft.invalidField())
         assertEquals(Nutrients(52.4, 3.15, 2.5, 4.7), draft.nutrients())
         assertEquals(null, draft.copy(fat = "NaN").nutrients())
-        val portion = item.copy(calories = 52.4, proteinPer100 = 3.15, fatPer100 = 2.5, carbsPer100 = 4.7).resized(125)
+        val portion = item.copy(calories = 52.4, proteinPer100 = 3.15, fatPer100 = 2.5, carbsPer100 = 4.7).resized(125.0)
         assertEquals(65.5, portion.calories, 1e-9)
         assertEquals(3.9375, portion.protein, 1e-9)
         val gson = Gson()
@@ -67,28 +67,28 @@ class DomainTest {
     fun liquidPortionsDoNotSupplyCookedWeight() {
         val milk = Product(name = "Молоко", unit = "ML", caloriesPer100 = 60.0, proteinPer100 = 3.0, fatPer100 = 3.0, carbsPer100 = 5.0)
         assertTrue(Food(milk).milliliters)
-        assertEquals(150.0, Food(milk).portion(250)?.calories!!, 1e-9)
-        val dish = Food("Каша", listOf(Ingredient(milk, 250)), 180)
+        assertEquals(150.0, Food(milk).portion(250.0)?.calories!!, 1e-9)
+        val dish = Food("Каша", listOf(Ingredient(milk, 250.0)), 180.0)
         assertEquals(null, dish.ingredientGrams)
-        assertEquals(75.0, dish.portion(90)?.calories!!, 1e-9)
+        assertEquals(75.0, dish.portion(90.0)?.calories!!, 1e-9)
     }
 
     @Test
     fun cookedWeightScalesPortionsWithoutRoundingIndividualIngredients() {
         val rice = Product(name = "Рис", caloriesPer100 = 350.0, proteinPer100 = 7.0, fatPer100 = 1.0, carbsPer100 = 78.0)
-        val food = Food("Рис варёный", listOf(Ingredient(rice, 50), Ingredient(rice, 50)), 250)
+        val food = Food("Рис варёный", listOf(Ingredient(rice, 50.0), Ingredient(rice, 50.0)), 250.0)
         assertEquals(Nutrients(350.0, 7.0, 1.0, 78.0), food.total)
-        assertEquals(Nutrients(140.0, 2.8, 0.4, 31.2), food.portion(100))
-        assertEquals(food.total, food.portion(250))
-        assertEquals(null, food.copy(cookedGrams = 0).portion(100))
-        assertEquals(null, food.copy(ingredients = listOf(Ingredient(null, 50))).total)
+        assertEquals(Nutrients(140.0, 2.8, 0.4, 31.2), food.portion(100.0))
+        assertEquals(food.total, food.portion(250.0))
+        assertEquals(null, food.copy(cookedGrams = 0.0).portion(100.0))
+        assertEquals(null, food.copy(ingredients = listOf(Ingredient(null, 50.0))).total)
     }
 
-    private val item = MealItem(41, 12, productId = 23, name = "Рис", weight = 100, calories = 131.0, proteinPer100 = 7.0)
+    private val item = MealItem(41, 12, productId = 23, name = "Рис", weight = 100.0, calories = 131.0, proteinPer100 = 7.0)
 
     @Test
     fun recentPortionsKeepLatestEntriesAndCanBeRepeated() = runBlocking {
-        val latest = item.copy(id = 1, weight = 200, calories = 262.0, protein = 14.0)
+        val latest = item.copy(id = 1, weight = 200.0, calories = 262.0, protein = 14.0)
         var saved: MealItem? = null
         val history = (1L..21L).map { id ->
             MealItemWithDate(item.copy(id = id + 100, productId = null, compositeDishId = id), id)
@@ -110,8 +110,8 @@ class DomainTest {
         assertEquals(latest, recent.first())
         assertEquals((21L downTo 2L).toList(), recent.drop(1).map { it.compositeDishId })
         val food = Food(latest)
-        assertEquals(131.0, food.portion(100)!!.calories, 0.0)
-        AddMealItemUseCase(repository)("DINNER", 24, food, 200)
+        assertEquals(131.0, food.portion(100.0)!!.calories, 0.0)
+        AddMealItemUseCase(repository)("DINNER", 24, food, latest.portion)
         assertEquals(latest.copy(id = 0, mealId = 99), saved)
     }
 
@@ -129,12 +129,12 @@ class DomainTest {
             override suspend fun deleteAll() = error("Лишнее удаление")
         }
         val update = UpdateMealItemUseCase(repository)
-        update(item, " Овсянка ", item.weight)
+        update(item, " Овсянка ", item.portion)
         assertEquals(item.copy(name = "Овсянка"), saved)
-        update(item, " ", 150)
+        update(item, " ", Portion(150.0))
         assertEquals(item.copy(name = "Овсянка"), saved)
-        update(saved, "Овсянка с молоком", 150)
-        update(saved, "Другое название", 0)
+        update(saved, "Овсянка с молоком", Portion(150.0))
+        update(saved, "Другое название", Portion(0.0))
         assertEquals("Овсянка с молоком", saved.name)
         assertEquals(Nutrients(196.5, 10.5, 0.0, 0.0), ObserveDailyMealsUseCase(repository)(0).first().totals)
     }

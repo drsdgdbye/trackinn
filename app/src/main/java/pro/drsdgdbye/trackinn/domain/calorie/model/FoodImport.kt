@@ -2,7 +2,7 @@ package pro.drsdgdbye.trackinn.domain.calorie.model
 
 internal fun String.catalogKey() = trim().lowercase()
 
-private fun Product.sameValues(other: Product) = unit == other.unit && caloriesPer100 == other.caloriesPer100 &&
+private fun Product.sameValues(other: Product) = pieceSize == other.pieceSize && unit == other.unit && caloriesPer100 == other.caloriesPer100 &&
     proteinPer100 == other.proteinPer100 && fatPer100 == other.fatPer100 && carbsPer100 == other.carbsPer100
 
 data class ProductMatch(val incoming: Product, val local: Product?, val conflict: Boolean) {

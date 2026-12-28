@@ -125,13 +125,19 @@ fun ProductEditorScreen(productId: Long, seed: ProductDraft, lookupNotice: Int?,
             Text(stringResource(R.string.unit_label), style = MaterialTheme.typography.titleMedium)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf("GRAM", "ML").forEachIndexed { index, unit ->
-                    SegmentedButton(selected = form.unit == unit, onClick = { viewModel.edit(form.copy(unit = unit)) },
+                    SegmentedButton(selected = form.unit == unit, onClick = { if (form.unit != unit) viewModel.edit(form.copy(unit = unit, pieceSize = "")) },
                         shape = SegmentedButtonDefaults.itemShape(index, 2),
                         modifier = Modifier.testTag(if (index == 0) "product.editor.unit.grams" else "product.editor.unit.ml")) {
                         Text(stringResource(if (index == 0) R.string.unit_grams else R.string.unit_ml))
                     }
                 }
             }
+            OutlinedTextField(form.pieceSize, { viewModel.edit(form.copy(pieceSize = it)) },
+                Modifier.fillMaxWidth().focusRequester(fields.getValue(ProductField.PIECE_SIZE)).testTag("product.editor.piece"),
+                label = { Text(stringResource(if (ml) R.string.piece_volume else R.string.piece_weight)) },
+                suffix = { Text(stringResource(if (ml) R.string.ml_short else R.string.gram_short)) },
+                supportingText = { Text(stringResource(if (error == ProductField.PIECE_SIZE) R.string.piece_error else R.string.piece_hint)) },
+                singleLine = true, isError = error == ProductField.PIECE_SIZE, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             Text(stringResource(R.string.nutrition) + " · " + stringResource(if (ml) R.string.per_hundred_ml else R.string.per_hundred),
                 style = MaterialTheme.typography.titleMedium)
             @Composable
@@ -153,10 +159,16 @@ fun ProductEditorScreen(productId: Long, seed: ProductDraft, lookupNotice: Int?,
                     NumberField(ProductField.CARBS, R.string.carbs_short_label, form.carbs, size) { viewModel.edit(form.copy(carbs = it)) }
                 }
             }
-            if (error != null && error != ProductField.NAME && error != ProductField.BARCODE) {
+            if (error != null && error != ProductField.NAME && error != ProductField.BARCODE && error != ProductField.PIECE_SIZE) {
                 Text(stringResource(if (form.calories.isBlank()) R.string.enter_energy else R.string.invalid_nutrient), color = MaterialTheme.colorScheme.error)
             }
-            form.nutrients()?.let { NutritionPanel(it) }
+            form.nutrients()?.let { values ->
+                NutritionPanel(values)
+                form.pieceSize.positiveAmount()?.let { size ->
+                    Text(pieceLabel(size, ml), style = MaterialTheme.typography.titleMedium)
+                    NutritionPanel(values.perPiece(size))
+                }
+            }
         }
         if (categoryOpen) {
             val categories by viewModel.categories.collectAsState()
