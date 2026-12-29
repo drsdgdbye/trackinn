@@ -11,10 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -154,25 +152,6 @@ fun TimerEditorScreen(
             SoundDropdown(stringResource(R.string.sound_checkpoint), checkpointSound, "timer.editor.sound.checkpoint", viewModel::playSound) { checkpointSound = it }
 
             Spacer(modifier = Modifier.weight(1f))
-
-            if (!isNew) {
-                Button(
-                    onClick = {
-                        viewModel.timers.value.find { it.id == timerId }?.let {
-                            viewModel.deleteTimer(it)
-                        }
-                        onBack()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("timer.editor.delete")
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = null)
-                    Text(stringResource(R.string.timer_delete_label))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
 
             Button(
                 onClick = {

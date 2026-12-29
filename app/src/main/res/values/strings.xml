@@ -289,7 +289,7 @@
     <string name="timer_total_minutes">Общее время (минуты)</string>
     <string name="timer_prep_seconds">Подготовка (секунды)</string>
     <string name="timer_checkpoints">Контрольные точки в минутах (через запятую)</string>
-    <string name="timer_delete_label">Удалить таймер</string>
+    <string name="timer_delete_confirm">Удалить таймер «%1$s»?</string>
     <string name="timer_prep">Подготовка…</string>
     <string name="timer_done">Готово!</string>
     <string name="timer_loading">Загрузка…</string>

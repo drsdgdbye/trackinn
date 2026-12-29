@@ -289,7 +289,7 @@
     <string name="timer_total_minutes">Total time (minutes)</string>
     <string name="timer_prep_seconds">Preparation (seconds)</string>
     <string name="timer_checkpoints">Checkpoint minutes (comma-separated)</string>
-    <string name="timer_delete_label">Delete timer</string>
+    <string name="timer_delete_confirm">Delete timer “%1$s”?</string>
     <string name="timer_prep">Preparing…</string>
     <string name="timer_done">Done!</string>
     <string name="timer_loading">Loading…</string>

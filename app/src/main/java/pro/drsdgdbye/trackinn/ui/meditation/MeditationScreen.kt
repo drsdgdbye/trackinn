@@ -1,6 +1,5 @@
 package pro.drsdgdbye.trackinn.ui.meditation
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,8 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -28,8 +25,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,7 +55,24 @@ fun MeditationScreen(
     viewModel: MeditationViewModel
 ) {
     val timers by viewModel.timers.collectAsState()
+    var pendingDelete by remember { mutableStateOf<SavedTimer?>(null) }
+    pendingDelete?.let { timer ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.timer_delete_confirm, timer.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    viewModel.deleteTimer(timer)
+                }) { Text(stringResource(R.string.timer_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
     val listState = rememberLazyListState()
+    val haptics = LocalHapticFeedback.current
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
         val mutableTimers = timers.toMutableList()
         val item = mutableTimers.removeAt(from.index)
@@ -88,14 +110,14 @@ fun MeditationScreen(
             ) {
                 items(timers, key = { it.id }) { timer ->
                     ReorderableItem(reorderableState, key = timer.id) { isDragging ->
-                        TimerItem(
-                            timer = timer,
-                            onClick = { onTimerClick(timer.id) },
-                            onStart = { onStartTimer(timer.id) },
-                            onDelete = { viewModel.deleteTimer(timer) },
-                            isDragging = isDragging,
-                            dragHandleModifier = Modifier.draggableHandle()
-                        )
+                        val edit = { onTimerClick(timer.id) }
+                        val delete = { pendingDelete = timer }
+                        SwipeActionRow(Icons.Outlined.Edit, edit, delete, enabled = !isDragging) {
+                            TimerItem(timer, edit, { onStartTimer(timer.id) }, delete,
+                                Modifier.longPressDraggableHandle(onDragStarted = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }))
+                        }
                     }
                 }
             }
@@ -106,47 +128,42 @@ fun MeditationScreen(
 @Composable
 private fun TimerItem(
     timer: SavedTimer,
-    onClick: () -> Unit,
+    onEdit: () -> Unit,
     onStart: () -> Unit,
     onDelete: () -> Unit,
-    isDragging: Boolean = false,
-    dragHandleModifier: Modifier = Modifier
+    modifier: Modifier
 ) {
+    val editLabel = stringResource(R.string.timer_edit)
+    val deleteLabel = stringResource(R.string.timer_delete)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag("meditation.timer.${timer.id}.item")
             .cardSurface()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(editLabel) { onEdit(); true },
+                    CustomAccessibilityAction(deleteLabel) { onDelete(); true }
+                )
+            }
+            .padding(horizontal = PageInset, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(timer.name, style = MaterialTheme.typography.titleMedium)
+            Text(timer.name, style = MaterialTheme.typography.bodyLarge)
             Text(
                 stringResource(R.string.timer_minutes_format, timer.totalMinutes) +
                         if (timer.checkpointMinutes.isNotBlank()) stringResource(R.string.checkpoints_format, timer.checkpointMinutes) else "",
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Icon(
-            Icons.Default.DragHandle,
-            contentDescription = stringResource(R.string.move_item),
-            modifier = dragHandleModifier
-                .testTag("meditation.timer.${timer.id}.drag")
-        )
         IconButton(
             onClick = onStart,
             modifier = Modifier.testTag("meditation.timer.${timer.id}.start")
         ) {
             Icon(Icons.Default.PlayArrow, tint = MaterialTheme.colorScheme.primary, contentDescription = stringResource(R.string.timer_start))
-        }
-        IconButton(
-            onClick = onDelete,
-            modifier = Modifier.testTag("meditation.timer.${timer.id}.delete")
-        ) {
-            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.timer_delete))
         }
     }
 }
