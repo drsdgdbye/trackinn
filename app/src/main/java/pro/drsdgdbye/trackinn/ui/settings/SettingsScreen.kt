@@ -85,7 +85,10 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     val json = withContext(Dispatchers.IO) {
                         requireNotNull(context.contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
                     }
-                    if (catalog) productsMessage.format(settingsViewModel.importProductsFromJson(json).getOrThrow())
+                    if (catalog) {
+                        val report = settingsViewModel.importProductsFromJson(json).getOrThrow()
+                        productsMessage.format(report.added, report.rejected, report.warnings)
+                    }
                     else {
                         settingsViewModel.importFromJson(json).getOrThrow()
                         restoredMessage

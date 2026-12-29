@@ -1,8 +1,19 @@
 package pro.drsdgdbye.trackinn.domain.calorie.usecase
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.ProductRepository
+
+class CheckProductCatalogUseCase(private val repository: ProductRepository) {
+    operator fun invoke() = repository.allProducts().map { products ->
+        products.mapNotNull { product ->
+            val check = product.nutritionCheck()
+            if (check.issue == null) null else product to check
+        }.sortedWith(compareByDescending<Pair<Product, NutritionCheck>> { it.second.issue == NutritionIssue.EXCESS_MASS }
+            .thenByDescending { it.second.percent ?: Double.POSITIVE_INFINITY })
+    }
+}
 
 class ObserveCategoriesUseCase(private val repository: ProductRepository) {
     operator fun invoke() = repository.categories()

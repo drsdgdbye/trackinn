@@ -17,6 +17,6 @@ class RestoreBackupUseCase(private val repository: BackupRepository) {
 }
 
 class ImportProductsUseCase(private val repository: BackupRepository) {
-    suspend operator fun invoke(json: String): Result<Int> =
+    suspend operator fun invoke(json: String) =
         repository.importProductsFromJson(json)
 }

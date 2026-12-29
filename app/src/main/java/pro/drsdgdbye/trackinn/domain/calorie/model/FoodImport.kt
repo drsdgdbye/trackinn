@@ -31,6 +31,7 @@ data class FoodImport(
 
     val newProducts get() = matches.map(::selected).filter { it.id == 0L }
     val canSave get() = !duplicate && (card.dish == null || validName(dishName)) &&
+        newProducts.none { it.nutritionCheck().issue == NutritionIssue.EXCESS_MASS } &&
         newProducts.all { validName(it.name) } && newProducts.distinctBy { it.name.catalogKey() }.size == newProducts.size &&
         (card.dish != null || newProducts.isNotEmpty())
 }

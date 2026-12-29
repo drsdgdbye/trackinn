@@ -23,6 +23,7 @@ data class ProductDraft(
         amount(protein) == null -> ProductField.PROTEIN
         amount(fat) == null -> ProductField.FAT
         amount(carbs) == null -> ProductField.CARBS
+        nutrients()?.let { NutritionCheck(it, unit).issue } == NutritionIssue.EXCESS_MASS -> ProductField.PROTEIN
         barcode.isNotBlank() && normalizeBarcode(barcode) == null -> ProductField.BARCODE
         else -> null
     }

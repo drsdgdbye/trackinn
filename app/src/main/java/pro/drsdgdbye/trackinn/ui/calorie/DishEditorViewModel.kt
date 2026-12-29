@@ -28,6 +28,15 @@ class DishEditorViewModel(
     val draft = current.asStateFlow()
     val busy = MutableStateFlow(false)
     val error = MutableStateFlow<DishSaveResult.Error?>(null)
+    var pendingCorrection: Pair<Product, Portion>? = null
+
+    fun refreshProduct(product: Product) {
+        fun DishDraft.refresh() = copy(ingredients = ingredients.map {
+            if (it.product?.id == product.id) it.copy(product = product) else it
+        })
+        initial = initial?.refresh()
+        current.value = current.value?.refresh()
+    }
 
     fun load(id: Long) {
         if (initial != null || busy.value) return

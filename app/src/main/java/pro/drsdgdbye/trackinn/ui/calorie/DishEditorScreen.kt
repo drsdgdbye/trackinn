@@ -29,7 +29,8 @@ import pro.drsdgdbye.trackinn.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSaved: (Long) -> Unit, viewModel: DishEditorViewModel,
-                     onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit, onScan: () -> Unit) {
+                     onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit, onScan: () -> Unit,
+                     onEditProduct: (Long) -> Unit) {
     val draft by viewModel.draft.collectAsState()
     val busy by viewModel.busy.collectAsState()
     val error by viewModel.error.collectAsState()
@@ -167,8 +168,20 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
         if (picking) {
             val index = editing
             val previous = index?.let { rows.getOrNull(it) }
-            var selected by remember { mutableStateOf(previous?.product) }
+            var selected by remember { mutableStateOf(viewModel.pendingCorrection?.first ?: previous?.product) }
+            LaunchedEffect(productId) {
+                val pending = viewModel.pendingCorrection ?: return@LaunchedEffect
+                if (productId != null && pending.first.id == productId) {
+                    search.savedProduct(productId)?.let { updated ->
+                        viewModel.refreshProduct(updated)
+                        viewModel.pendingCorrection = updated to pending.second.forProduct(updated, pending.first.unit == "ML")
+                        selected = updated
+                    }
+                    productConsumed()
+                }
+            }
             fun apply(product: Product, portion: Portion, another: Boolean) {
+                viewModel.pendingCorrection = null
                 val row = Ingredient(product, portion.amount, portion.size, portion.count)
                 val next = if (index == null) rows + row else rows.toMutableList().apply { set(index, row) }
                 viewModel.edit(form.copy(ingredients = next))
@@ -176,7 +189,7 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
                 selected = null
                 picking = another
             }
-            ModalBottomSheet(onDismissRequest = { picking = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            ModalBottomSheet(onDismissRequest = { viewModel.pendingCorrection = null; picking = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
                 val product = selected
                 if (product == null) {
                     Text(stringResource(R.string.add_ingredient), Modifier.padding(PageInset), style = MaterialTheme.typography.titleLarge)
@@ -185,11 +198,12 @@ fun DishEditorScreen(dishId: Long, fromMeal: Boolean, onBack: () -> Unit, onSave
                             productId = productId, productConsumed = productConsumed, onScan = onScan)
                     }
                 } else {
-                    val initial = previous?.portion?.copy(size = previous.pieceSize ?: product.pieceSize) ?: Portion.initial(product.pieceSize)
+                    val initial = viewModel.pendingCorrection?.second ?: previous?.portion?.copy(size = previous.pieceSize ?: product.pieceSize) ?: Portion.initial(product.pieceSize)
                     FoodQuantity(Food(product), initial, stringResource(if (index == null) R.string.add_to_recipe else R.string.save),
+                        onFix = { id, quantity -> viewModel.pendingCorrection = product to quantity; onEditProduct(id) },
                         onConfirm = { apply(product, it, false) },
                         more = if (index == null) ({ grams -> apply(product, grams, true) }) else null,
-                        back = { if (index == null) selected = null else picking = false })
+                        back = { viewModel.pendingCorrection = null; if (index == null) selected = null else picking = false })
                 }
             }
         }

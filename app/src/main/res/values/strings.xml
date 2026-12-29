@@ -188,7 +188,11 @@
     <string name="import_done">Данные восстановлены</string>
     <string name="import_error">Не удалось восстановить данные. Проверьте файл резервной копии.</string>
     <string name="import_products_error">Не удалось импортировать продукты. Проверьте формат каталога JSON.</string>
-    <string name="import_products_done">Добавлено продуктов: %d</string>
+    <string name="import_products_done">Добавлено: %1$d. Из них с расхождением КБЖУ: %3$d. Пропущено из-за суммы БЖУ: %2$d.</string>
+    <string name="check_nutrition">Проверка КБЖУ</string>
+    <string name="nutrition_ok" formatted="false">В каталоге нет продуктов с ошибками массы или расхождением больше 5%.</string>
+    <string name="nutrition_mass">Сумма БЖУ — %s г на 100 г. Исправьте значения перед сохранением.</string>
+    <string name="nutrition_difference">Указано: %1$s ккал · По БЖУ: %2$s ккал · Разница: %3$s</string>
 
 
     <!-- Todo -->
@@ -475,4 +479,6 @@
     <string name="food_query_history">История поиска</string>
     <string name="food_query_remove">Убрать из истории: %s</string>
     <string name="food_result_count">Найдено: %d</string>
+    <string name="fix_product">Исправить продукт</string>
+    <string name="portion_mass">Сумма БЖУ — %s г на 100 г. Проверьте состав продукта.</string>
 </resources>

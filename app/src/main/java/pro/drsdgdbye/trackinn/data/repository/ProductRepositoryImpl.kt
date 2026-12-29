@@ -14,6 +14,8 @@ import pro.drsdgdbye.trackinn.domain.calorie.model.*
 import pro.drsdgdbye.trackinn.domain.calorie.repository.ProductRepository
 
 class ProductRepositoryImpl(private val productDao: ProductDao, private val meals: MealDao) : ProductRepository {
+    override fun allProducts() = productDao.getAll().map { rows -> rows.map { it.toDomain() } }
+
     override suspend fun byBarcode(barcode: String) = productDao.byBarcode(barcode)?.toDomain()
 
     override fun catalog(limit: Int, category: String?, recent: Boolean) =

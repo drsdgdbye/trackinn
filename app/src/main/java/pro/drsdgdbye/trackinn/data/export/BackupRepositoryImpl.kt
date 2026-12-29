@@ -2,6 +2,10 @@ package pro.drsdgdbye.trackinn.data.export
 
 import pro.drsdgdbye.trackinn.domain.calorie.model.normalizeBarcode
 import pro.drsdgdbye.trackinn.domain.calorie.model.Portion
+import pro.drsdgdbye.trackinn.domain.calorie.model.NutritionIssue
+import pro.drsdgdbye.trackinn.domain.calorie.model.nutritionCheck
+import pro.drsdgdbye.trackinn.domain.backup.repository.CatalogImport
+import pro.drsdgdbye.trackinn.data.mapper.toDomain
 
 import androidx.room.withTransaction
 import com.google.gson.GsonBuilder
@@ -167,21 +171,27 @@ class BackupRepositoryImpl(
         }
     }
 
-    override suspend fun importProductsFromJson(json: String): Result<Int> = withContext(Dispatchers.IO) {
+    override suspend fun importProductsFromJson(json: String): Result<CatalogImport> = withContext(Dispatchers.IO) {
         try {
             val products = parseProducts(json, gson)
             val count = db.withTransaction {
                 val existing = db.productDao().importNames()
                 val names = existing.mapTo(mutableSetOf()) { it.name.catalogKey() }
                 val codes = existing.mapNotNullTo(mutableSetOf()) { it.barcode }
+                var rejected = 0
+                var warnings = 0
                 val additions = products.filter { product ->
                     val name = product.name.catalogKey()
-                    if (name in names || product.barcode in codes) false else {
-                        product.barcode?.let(codes::add)
-                        names.add(name)
+                    if (name in names || product.barcode in codes) return@filter false
+                    when (product.toDomain().nutritionCheck().issue) {
+                        NutritionIssue.EXCESS_MASS -> { rejected++; return@filter false }
+                        null -> Unit
+                        else -> warnings++
                     }
+                    product.barcode?.let(codes::add)
+                    names.add(name)
                 }
-                db.productDao().insertAll(additions).size
+                CatalogImport(db.productDao().insertAll(additions).size, rejected, warnings)
             }
             Result.success(count)
         } catch (e: kotlinx.coroutines.CancellationException) {

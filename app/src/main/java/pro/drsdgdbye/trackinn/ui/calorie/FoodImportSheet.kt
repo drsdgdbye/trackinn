@@ -111,6 +111,7 @@ internal fun FoodImportSheet(model: FoodImportViewModel) {
                         Text(listOf(if (selected.id == 0L) "+" else "✓", p.name, amounts).joinToString(" "))
                         if (dish != null && !match.conflict) ProductValues(R.string.card_received, p)
                         p.category?.let { Text(it) }
+                        if (selected.id == 0L) NutritionWarning(p.nutritionCheck())
                         p.pieceSize?.let { Text(pieceLabel(it, p.unit == "ML")) }
                         p.barcode?.let { Text(it) }
                         if (match.conflict) {

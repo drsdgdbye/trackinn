@@ -23,6 +23,32 @@ import pro.drsdgdbye.trackinn.ui.theme.*
 fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddClick: (String) -> Unit,
                       createdId: Long?, onConsumed: () -> Unit, viewModel: ProductListViewModel, onScan: () -> Unit) {
     val input by viewModel.input.collectAsState()
+    var checking by rememberSaveable { mutableStateOf(false) }
+    if (checking) {
+        androidx.activity.compose.BackHandler { checking = false }
+        val issues by viewModel.issues.collectAsState()
+        Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.check_nutrition)) }, navigationIcon = {
+            IconButton({ checking = false }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+        }) }) { padding ->
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(PageInset),
+                verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                item {
+                    when {
+                        issues == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        issues.isNullOrEmpty() -> Text(stringResource(R.string.nutrition_ok))
+                        else -> FoodResultCount(issues.orEmpty().size)
+                    }
+                }
+                items(issues.orEmpty(), key = { it.first.id }) { (product, check) ->
+                    Column(Modifier.fillMaxWidth().cardSurface().clickable { onProductClick(product.id) }.padding(PageInset)) {
+                        Text(product.name, style = MaterialTheme.typography.titleMedium)
+                        NutritionWarning(check)
+                    }
+                }
+            }
+        }
+        return
+    }
     val history = foodQueries()
     val filter = input.first
     val page by viewModel.page.collectAsState()
@@ -51,7 +77,10 @@ fun ProductListScreen(onBack: () -> Unit, onProductClick: (Long) -> Unit, onAddC
     Scaffold(Modifier.imePadding(), topBar = {
         TopAppBar(title = { Text(stringResource(R.string.product_list)) }, navigationIcon = {
             IconButton(onBack, Modifier.testTag("product.list.back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-        }, actions = { PasteFoodButton() })
+        }, actions = {
+            IconButton({ checking = true }) { Icon(Icons.Outlined.FactCheck, stringResource(R.string.check_nutrition)) }
+            PasteFoodButton()
+        })
     }, bottomBar = {
         EditorBottomBar(if (empty && name.isNotEmpty()) stringResource(R.string.create_product_format, name)
             else stringResource(R.string.create_product), "product.list.add", add = true) { onAddClick(name) }

@@ -66,6 +66,7 @@ class AppContainer(context: Context) {
     val reorderTimers by lazy { ReorderTimersUseCase(savedTimerRepository) }
     val searchProducts by lazy { SearchProductsUseCase(productRepository, compositeDishRepository) }
     val observeCategories by lazy { ObserveCategoriesUseCase(productRepository) }
+    val checkProductCatalog by lazy { CheckProductCatalogUseCase(productRepository) }
     val countProductDishes by lazy { CountProductDishesUseCase(productRepository) }
     val getProduct by lazy { GetProductUseCase(productRepository) }
     val saveProduct by lazy { SaveProductUseCase(productRepository) }

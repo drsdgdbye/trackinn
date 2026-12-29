@@ -81,7 +81,7 @@ fun ProductEditorScreen(productId: Long, seed: ProductDraft, lookupNotice: Int?,
             navigationIcon = {
                 IconButton(::exit, Modifier.testTag("product.editor.back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             }, actions = {
-                if (editing) Box {
+                if (editing && action == null) Box {
                     IconButton({ menu = true }, enabled = !busy) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.product_actions)) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
@@ -159,10 +159,13 @@ fun ProductEditorScreen(productId: Long, seed: ProductDraft, lookupNotice: Int?,
                     NumberField(ProductField.CARBS, R.string.carbs_short_label, form.carbs, size) { viewModel.edit(form.copy(carbs = it)) }
                 }
             }
-            if (error != null && error != ProductField.NAME && error != ProductField.BARCODE && error != ProductField.PIECE_SIZE) {
+            val check = form.nutrients()?.let { NutritionCheck(it, form.unit) }
+            if (error != null && error != ProductField.NAME && error != ProductField.BARCODE && error != ProductField.PIECE_SIZE && check == null) {
                 Text(stringResource(if (form.calories.isBlank()) R.string.enter_energy else R.string.invalid_nutrient), color = MaterialTheme.colorScheme.error)
             }
-            form.nutrients()?.let { values ->
+            check?.let {
+                val values = it.nutrients
+                NutritionWarning(it)
                 NutritionPanel(values)
                 form.pieceSize.positiveAmount()?.let { size ->
                     Text(pieceLabel(size, ml), style = MaterialTheme.typography.titleMedium)

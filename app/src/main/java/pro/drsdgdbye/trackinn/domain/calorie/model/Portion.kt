@@ -20,6 +20,12 @@ data class Portion(val amount: Double, val size: Double? = null, val count: Doub
         amount.toBigDecimal().divide(it.toBigDecimal(), 2, RoundingMode.HALF_UP).toDouble()
     }
 
+    fun forProduct(product: Product, wasMl: Boolean): Portion {
+        val next = product.pieceSize
+        if (wasMl != (product.unit == "ML")) return initial(next)
+        return if (count != null && next != null) pieces(next, count) else Portion(amount, next)
+    }
+
     companion object {
         fun initial(size: Double?, fallback: Double = 100.0) = if (size == null) Portion(fallback) else pieces(size, 1.0)
         fun pieces(size: Double, count: Double) = Portion((size.toBigDecimal() * count.toBigDecimal()).toDouble(), size, count)

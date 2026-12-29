@@ -246,19 +246,25 @@ class MigrationTest {
             val catalog = """[{"name":"Молоко","unit":"ML","barcode":"4606068695224","category":"Milk",
                 "caloriesPer100":60.5,"proteinPer100":3.1,"fatPer100":3.2,"carbsPer100":4.7},
                 {"name":"Рис","caloriesPer100":131,"proteinPer100":3,"fatPer100":0,"carbsPer100":28}]"""
-            assertEquals(2, backup.importProductsFromJson(catalog).getOrThrow())
+            assertEquals(2, backup.importProductsFromJson(catalog).getOrThrow().added)
             val exported = backup.exportProductsToJson()
             assertTrue(!exported.contains("lastModified") && !exported.contains("\"id\""))
             assertTrue(backup.importFromJson(exported).isFailure)
             assertEquals(original, dao.getAll().first())
             room.productDao().deleteAll()
-            assertEquals(2, backup.importProductsFromJson(exported).getOrThrow())
+            assertEquals(2, backup.importProductsFromJson(exported).getOrThrow().added)
             assertEquals(exported, backup.exportProductsToJson())
-            assertEquals(0, backup.importProductsFromJson(catalog.replace("Рис", " рис ").replace("Молоко", "Milk")).getOrThrow())
+            assertEquals(0, backup.importProductsFromJson(catalog.replace("Рис", " рис ").replace("Молоко", "Milk")).getOrThrow().added)
             assertTrue(backup.importProductsFromJson(catalog.replace("Рис", "new").replace("fatPer100", "missing")).isFailure)
             assertTrue(backup.importProductsFromJson(json).isFailure)
             assertEquals(exported, backup.exportProductsToJson())
             assertEquals(original, dao.getAll().first())
+            val mixed = catalog.replace("Рис", "Ошибка").replace("\"carbsPer100\":28", "\"carbsPer100\":120")
+                .replace("Молоко", "Напиток").replace("4606068695224", "").replace("60.5", "90.5")
+            val result = backup.importProductsFromJson(mixed).getOrThrow()
+            assertEquals(1, result.rejected)
+            assertEquals(1, result.added)
+            assertEquals(1, result.warnings)
         } finally { room.close() }
     }
 

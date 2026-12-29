@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import pro.drsdgdbye.trackinn.domain.calorie.model.*
 
 interface ProductRepository {
+    fun allProducts(): Flow<List<Product>>
     suspend fun byBarcode(barcode: String): Product?
     fun catalog(limit: Int, category: String?, recent: Boolean): Flow<List<Product>>
     fun index(category: String?, recent: Boolean): Flow<List<SearchEntry>>

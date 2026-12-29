@@ -225,6 +225,7 @@ fun TrackinnRoot(settings: AppSettings, sharedTaskText: String?, onShareConsumed
                 val addMealViewModel: AddMealViewModel = viewModel(factory = AddMealViewModel.Factory)
                 val savedDishId by backStackEntry.savedStateHandle.getStateFlow<Long?>("savedDishId", null).collectAsState()
                 AddMealScreen(
+                    onEditProduct = { navController.navigate(Screen.ProductEditor.createRoute(it)) },
                     onScan = { navController.navigate(Screen.BarcodeScanner.route) },
                     onCreateProduct = { name ->
                         backStackEntry.savedStateHandle["productName"] = name
@@ -260,6 +261,7 @@ fun TrackinnRoot(settings: AppSettings, sharedTaskText: String?, onShareConsumed
                 val caller = remember(backStackEntry) { navController.previousBackStackEntry }
                 val fromMeal = caller?.destination?.route == Screen.AddMeal.route
                 DishEditorScreen(
+                    onEditProduct = { navController.navigate(Screen.ProductEditor.createRoute(it)) },
                     onScan = { navController.navigate(Screen.BarcodeScanner.route) },
                     onCreateProduct = { name ->
                         backStackEntry.savedStateHandle["productName"] = name
@@ -312,7 +314,9 @@ fun TrackinnRoot(settings: AppSettings, sharedTaskText: String?, onShareConsumed
                     productId = productId,
                     onBack = { navController.popBackStack() },
                     onSaved = { id ->
-                        if (productId <= 0) caller?.savedStateHandle?.set("newProduct", id)
+                        if (productId <= 0 || caller?.destination?.route in listOf(Screen.AddMeal.route, Screen.DishEditor.route)) {
+                            caller?.savedStateHandle?.set("newProduct", id)
+                        }
                         navController.popBackStack()
                     },
                     viewModel = productEditorViewModel

@@ -16,6 +16,7 @@ import pro.drsdgdbye.trackinn.ui.theme.CardGap
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddMealScreen(
+    onEditProduct: (Long) -> Unit,
     mealType: String, date: Long, onBack: () -> Unit, onItemAdded: () -> Unit,
     onCreateDish: () -> Unit, savedDishId: Long?, onConsumed: () -> Unit, viewModel: AddMealViewModel,
     onCreateProduct: (String) -> Unit, productId: Long?, productConsumed: () -> Unit, onScan: () -> Unit
@@ -46,7 +47,11 @@ fun AddMealScreen(
         })
     }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).padding(top = CardGap)) {
-            FoodPicker(onProduct = { viewModel.select(Food(it)) }, recipes = recipes,
+            FoodPicker(onProduct = { product ->
+                val old = selected?.takeIf { it.productId == product.id }
+                val portion = old?.let { viewModel.lastPortion?.forProduct(product, it.milliliters) }
+                viewModel.select(Food(product), portion)
+            }, recipes = recipes,
                 onCreateProduct = onCreateProduct, productId = productId, productConsumed = productConsumed, onScan = onScan,
                 onRecipe = { viewModel.select(it) }, onCreateDish = onCreateDish, recent = recent,
                 mealType = mealType, onSearchResult = viewModel::select)
@@ -55,6 +60,7 @@ fun AddMealScreen(
     selected?.let { food ->
         ModalBottomSheet(onDismissRequest = { viewModel.select(null) }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             FoodQuantity(food, viewModel.lastPortion ?: food.previousPortion?.portion ?: Portion.initial(food.pieceSize, minOf(100.0, food.cookedGrams)), title,
+                onFix = { id, portion -> viewModel.select(food, portion); onEditProduct(id) },
                 onConfirm = { viewModel.addItem(mealType, date, it, onItemAdded) }, busy = saving, failed = failed)
         }
     }

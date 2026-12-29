@@ -215,9 +215,10 @@ internal fun FoodPicker(
 @Composable
 internal fun FoodQuantity(
     food: Food, initial: Portion, confirm: String, onConfirm: (Portion) -> Unit,
+    onFix: (Long, Portion) -> Unit,
     more: ((Portion) -> Unit)? = null, back: (() -> Unit)? = null, busy: Boolean = false, failed: Boolean = false
 ) {
-    val state = rememberPortion(initial)
+    val state = key(food.productId, food.pieceSize, food.milliliters, food.previousPortion?.id) { rememberPortion(initial) }
     val value = state.quantity?.let { food.portion(it.amount) }
     val dish = food.dishId != null && food.previousPortion == null
     Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(PageInset),
@@ -240,6 +241,17 @@ internal fun FoodQuantity(
             food.milliliters -> R.string.positive_ml
             else -> R.string.positive_grams
         }), color = MaterialTheme.colorScheme.error)
+        val check = remember(food) { food.portionCheck() }
+        if (check?.issue != null) {
+            Text(stringResource(if (food.milliliters) R.string.per_hundred_ml else R.string.per_hundred),
+                style = MaterialTheme.typography.labelMedium)
+            NutritionWarning(check, portion = true)
+            food.productId?.let { id ->
+                TextButton({ onFix(id, state.quantity ?: initial) }, Modifier.testTag("portion.fix"), enabled = !busy) {
+                    Text(stringResource(R.string.fix_product))
+                }
+            }
+        }
         if (failed) Text(stringResource(R.string.food_error), color = MaterialTheme.colorScheme.error)
         Button({ state.quantity?.let(onConfirm) }, enabled = !busy && value != null, shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(if (back == null) "addmeal.confirm" else "dish.editor.quantity.confirm")) {

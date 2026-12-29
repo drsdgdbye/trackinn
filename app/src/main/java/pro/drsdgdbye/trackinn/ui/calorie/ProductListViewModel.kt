@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Dispatchers
+import pro.drsdgdbye.trackinn.domain.calorie.usecase.CheckProductCatalogUseCase
 import pro.drsdgdbye.trackinn.di.appContainer
 import pro.drsdgdbye.trackinn.domain.calorie.model.FoodSearchRequest
 import pro.drsdgdbye.trackinn.domain.calorie.usecase.ObserveCategoriesUseCase
@@ -13,7 +15,9 @@ import pro.drsdgdbye.trackinn.domain.calorie.usecase.SearchProductsUseCase
 data class CatalogFilter(val query: String = "", val category: String? = null, val recent: Boolean = true)
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class ProductListViewModel(search: SearchProductsUseCase, observeCategories: ObserveCategoriesUseCase) : ViewModel() {
+class ProductListViewModel(search: SearchProductsUseCase, observeCategories: ObserveCategoriesUseCase,
+                           checkCatalog: CheckProductCatalogUseCase) : ViewModel() {
+    val issues = checkCatalog().flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     private val request = MutableStateFlow(CatalogFilter() to 40)
     val input = request.asStateFlow()
     val categories = observeCategories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -27,7 +31,7 @@ class ProductListViewModel(search: SearchProductsUseCase, observeCategories: Obs
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { ProductListViewModel(appContainer().searchProducts, appContainer().observeCategories) }
+            initializer { with(appContainer()) { ProductListViewModel(searchProducts, observeCategories, checkProductCatalog) } }
         }
     }
 }
